@@ -7,8 +7,9 @@ SPUR notes:
     numbering doesn't survive re-indexing) and Sugar Cube (#16 "CUBE OF
     SUGAR", numbers match exactly) are bought like any general-store ration
     (mirrors shoppe/main.py's _general_store).
-  - Lasso (#161), Saddle (#162), Horse Armor (#163) already exist in
-    objects.json, priced at SPUR's raw value x100 gold (mirrors
+  - Lasso (#168), Saddle (#169), Horse Armor (#163) already exist in
+    objects.json (SPUR's skip branch numbers the first two #161/#162, but
+    those are the Scrolls of the House and Return here), priced at SPUR's raw value x100 gold (mirrors
     shoppe/ollys.py's item-purchase pattern).
   - Saddle/Horse Armor are not "worn" here at the shop -- USE them on a
     mount ally afterwards (commands/use.py, SPUR.USE.S eq.horse).
@@ -68,8 +69,8 @@ _WATER_RATION_NUM       = 82   # "BUCKET OF WATER" (rations.json)
 _MASH_RATION_NUM        = 83   # "BRAN MASH" (rations.json)
 _APPLES_RATION_NUM      = 78   # "APPLES" (rations.json)
 
-_LASSO_ITEM_NUM       = 161
-_SADDLE_ITEM_NUM      = 162
+_LASSO_ITEM_NUM       = 168
+_SADDLE_ITEM_NUM      = 169
 _HORSE_ARMOR_ITEM_NUM = 163
 
 _TRAIN_COST = 2000

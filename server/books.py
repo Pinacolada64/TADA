@@ -14,6 +14,9 @@ mapping directly by item number, same shape as `server/messages.json`
 ({"N": ["paragraph", ...], ...}); this module loads and serves it the
 same way.
 
+Items #161 and #162 (the Scrolls of the House and Return) have no recovered
+text, so theirs was written for this port.
+
 One exception: item #61 "Prospecting..." is SPUR's hint book for the win
 condition, and its recovered text hardcodes SPUR's default goal (5,000
 gold, plus a nod to "a holy object"). Since config.py's victory_type/

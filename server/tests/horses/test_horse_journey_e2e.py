@@ -129,7 +129,7 @@ def _entry(item):
 
 async def _equip_saddle_and_armor(ctx, player) -> None:
     from items import Item, ItemCategory
-    saddle = Item(id_number=162, name='saddle', category=ItemCategory.ITEM)
+    saddle = Item(id_number=169, name='saddle', category=ItemCategory.ITEM)
     armor  = Item(id_number=163, name='horse armour', category=ItemCategory.ITEM)
 
     player.inventory.entries = MagicMock(return_value=[_entry(saddle)])

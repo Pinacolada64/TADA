@@ -523,6 +523,26 @@ class TestReadScroll(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(len(p.inventory.find(name='Scroll of Endurance')), 0)
         self.assertIn('The scroll catches fire and burns..', _sent(ctx))
 
+    async def test_teleport_scrolls(self):
+        """SPUR.MISC2.S (master) drp.itm3: THE HOUSE -> level 7 room 1,
+        RETURN -> level 1 room 35. The scroll is used up either way."""
+        for number, name, dest in ((161, 'Scroll of the House', (7, 1)),
+                                   (162, 'Scroll of Return', (1, 35))):
+            with self.subTest(name):
+                p = self._player_with_scroll(number, name)
+                ctx = make_ctx(p, ['1'])
+                ctx.server._teleport_to = AsyncMock()
+                await ReadCommand().execute(ctx)
+                ctx.server._teleport_to.assert_awaited_once_with(ctx, *dest)
+                self.assertEqual(len(p.inventory.find(name=name)), 0)
+
+    async def test_other_scrolls_do_not_teleport(self):
+        p = self._player_with_scroll(89, 'Scroll of Endurance', xp_level=1)
+        ctx = make_ctx(p, ['1'])
+        ctx.server._teleport_to = AsyncMock()
+        await ReadCommand().execute(ctx)
+        ctx.server._teleport_to.assert_not_awaited()
+
     async def test_scroll_of_anti_magic_clears_spells(self):
         from items import Item as RealItem, ItemCategory
         p = self._player_with_scroll(88, 'Scroll of Anti-Magic')

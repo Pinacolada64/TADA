@@ -72,6 +72,10 @@ def class_inventory_limit(char_class) -> int:
     return _CLASS_LIMITS.get(str(char_class), _DEFAULT_LIMIT)
 
 
+# (old item_id, lowercase item_name) -> new item_id; see Inventory.from_json().
+_RENUMBERED_ITEMS = {(161, 'lasso'): 168, (162, 'saddle'): 169}
+
+
 @dataclass
 class InventoryEntry:
     item: 'BaseItem'
@@ -383,6 +387,14 @@ class Inventory:
         from item_system import ItemType
         inv = cls(capacity=capacity)
         for d in (data or []):
+            # The lasso and saddle were #161/#162 until 12/30/26, when those
+            # numbers went back to SPUR's Scrolls of the House and Return.
+            # Matched by name too, so a carried scroll is left alone.
+            new_id = _RENUMBERED_ITEMS.get(
+                (d.get('item_id'), str(d.get('item_name', '')).lower()))
+            if new_id is not None:
+                d = {**d, 'item_id': new_id}
+
             cat_str = d.get('item_category', '')
             try:
                 category = ItemCategory(cat_str) if cat_str else ItemCategory.ITEM

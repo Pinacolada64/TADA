@@ -364,7 +364,7 @@
                 "north": 22
             },
             "monster": 0,
-            "item": 0,
+            "item": 161,
             "weapon": 0,
             "food": 0,
             "desc": "You are in a room with a scroll that sits on a desk. There is a note by it saying \"BEWARE! All who read must work to come back!\" There is an exit to the north."
