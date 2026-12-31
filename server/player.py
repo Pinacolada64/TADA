@@ -566,6 +566,10 @@ class Player:
         # Session-only (see save()'s _SESSION_ONLY).
         self.pending_engage = None
 
+        # Item number of the torch or lantern this player has burning, or
+        # None (light.py). Session-only (see save()'s _SESSION_ONLY).
+        self.lit_light = None
+
         # (level, room_no, monster_number) of the monster this player most
         # recently helped kill, while they're still in that room -- set by
         # combat/engine.py's _monster_dies(), cleared by Server._move()/
@@ -1147,7 +1151,7 @@ class Player:
                              'pending_pages',
                              'pending_duel_challenge', 'active_duel', '_weapons_data',
                              'guild_following', 'carried_followers', 'pending_engage',
-                             'slain_here'}
+                             'slain_here', 'lit_light'}
             data_out = {k: v for k, v in self.__dict__.items() if k not in _SESSION_ONLY}
             data_out['party'] = self.party.to_json()
             from inventory import Inventory

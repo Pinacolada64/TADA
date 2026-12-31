@@ -19,13 +19,14 @@ _SCENERY_DIR = Path(__file__).parent
 # Directions a rule can use. Room.get_exit() takes the same words.
 DIRECTIONS = ('north', 'east', 'south', 'west', 'up', 'down')
 
-# What a "do" block can offer. The commands behind them are in rope.py.
+# What a "do" block can offer. The commands behind them are in rope.py. "get"
+# and any other word is something to pick up (take.py).
 ACTIONS = {'tie rope', 'get rope', *(f'shoot rope {way}' for way in DIRECTIONS)}
 
 _OBJECT_KEYS = {'name', 'words', 'replaces', 'same_as', 'states'}
-_STATE_KEYS = {'room', 'look', 'on', 'do', 'mend'}
+_STATE_KEYS = {'room', 'look', 'dark', 'on', 'do', 'mend'}
 _RULE_KEYS = {'chance', 'say', 'others', 'damage', 'stop', 'become', 'fly_past', 'unless'}
-_ACTION_KEYS = {'say', 'others', 'become'}
+_ACTION_KEYS = {'say', 'others', 'become', 'gives'}
 _MEND_KEYS = {'hours', 'become'}
 
 
@@ -94,9 +95,18 @@ def _check_rule(what: str, rule: dict, state_names) -> None:
             raise SceneryError(f'{what}: "others" can only use {{name}}') from None
 
 
-def _check_action(what: str, action: dict, state_names) -> None:
+def is_take(action: str) -> bool:
+    """True for "get key" and the like, where a player ends up with an item.
+    A rope is somebody's, and has rules of its own (rope.py)."""
+    return action.startswith('get ') and action != 'get rope' and len(action.split()) == 2
+
+
+def _check_action(what: str, action: dict, state_names, takes: bool) -> None:
     _check_keys(what, action, _ACTION_KEYS)
-    _check_rule(what, action, state_names)
+    _check_rule(what, {k: v for k, v in action.items() if k != 'gives'}, state_names)
+    if takes != isinstance(action.get('gives'), int):
+        raise SceneryError(f'{what}: "gives" must be an item number' if takes
+                           else f'{what} can\'t use "gives"')
     if 'become' not in action:
         raise SceneryError(f'{what} needs a "become" state')
 
@@ -107,7 +117,7 @@ def _check_states(what: str, states: dict, state_names, room) -> None:
         if state_name not in state_names:
             raise SceneryError(f'{where}: the object it follows has no such state')
         _check_keys(where, state, _STATE_KEYS)
-        _check_text(where, state, 'room', 'look')
+        _check_text(where, state, 'room', 'look', 'dark')
         for direction, rule in (state.get('on') or {}).items():
             if direction not in DIRECTIONS:
                 raise SceneryError(f'{where}: "{direction}" is not a direction')
@@ -115,10 +125,10 @@ def _check_states(what: str, states: dict, state_names, room) -> None:
                 raise SceneryError(f'{where}: room #{room.number} has no exit {direction}')
             _check_rule(f'{where}, "{direction}"', rule, state_names)
         for action, rule in (state.get('do') or {}).items():
-            if action not in ACTIONS:
+            if action not in ACTIONS and not is_take(action):
                 raise SceneryError(f'{where}: players can\'t "{action}". They can: '
-                                   f'{", ".join(sorted(ACTIONS))}')
-            _check_action(f'{where}, "{action}"', rule, state_names)
+                                   f'{", ".join(sorted(ACTIONS))}, or "get" and one word')
+            _check_action(f'{where}, "{action}"', rule, state_names, is_take(action))
         mend = state.get('mend')
         if mend is not None:
             _check_keys(f'{where}, "mend"', mend, _MEND_KEYS)

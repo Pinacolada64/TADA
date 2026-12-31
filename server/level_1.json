@@ -399,6 +399,21 @@
             "desc": "You stand in the doorway of a smoke-filled bar. A sign on the wall reads: \"Wall Bar & Grill.\""
         },
         {
+            "number": 38,
+            "name": "BOTTOM OF THE CHASM",
+            "room_alignment": "neutral",
+            "flags": ["dark"],
+            "exits": {
+                "west": 37,
+                "up": 39
+            },
+            "monster": 0,
+            "item": 0,
+            "weapon": 0,
+            "food": 0,
+            "desc": "You are at the bottom of a deep crack in the rock. To the west, rough handholds lead up toward a square of planks."
+        },
+        {
             "number": 39,
             "name": "CAVERN LEDGE -]----",
             "room_alignment": "sword",
@@ -406,7 +421,8 @@
             "exits": {
                 "north": 27,
                 "east": 40,
-                "south": 51
+                "south": 51,
+                "down": 38
             },
             "monster": 0,
             "item": 0,

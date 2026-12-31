@@ -129,6 +129,8 @@ def _eligible_rooms(game_map) -> list[int]:
         exits = getattr(room, 'exits', {}) or {}
         if exits.get('rc'):
             continue  # shoppe elevator / any transport room
+        if 'dark' in (getattr(room, 'flags', None) or []):
+            continue  # nobody would ever see him in there (light.py)
         alignment = getattr(room, 'alignment', None)
         align_value = getattr(alignment, 'value', alignment)
         if align_value in _EXCLUDED_ALIGNMENTS:

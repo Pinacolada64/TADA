@@ -2,8 +2,10 @@
 import json
 import logging
 import os
+from pathlib import Path
 
 from network_context import GameContext
+from light import LANTERN_ID, OIL_ID, TORCH_ID
 from presence import enter_area, leave_area, broadcast_open_room, others_present, try_global_command
 
 log = logging.getLogger(__name__)
@@ -34,6 +36,24 @@ def _load_store_rations(numbers: object = None) -> list[dict]:
         return []
 
 
+# New in TADA: lights for dark rooms (light.py), sold after the food
+_SUPPLIES = {TORCH_ID: 'Light', LANTERN_ID: 'Light', OIL_ID: 'Fuel'}
+
+
+def _load_store_supplies() -> list[dict]:
+    """The objects.json entries for _SUPPLIES, shaped like rations: with a
+    "kind" to show, and the price in silver (ten times objects.json's, as at
+    Olly's)."""
+    path = Path(__file__).parent / '..' / 'objects.json'
+    try:
+        items = json.loads(path.read_text())['items']
+        return [{**it, 'kind': _SUPPLIES[it['number']], 'price': it['price'] * 10, 'supply': True}
+                for it in items if it['number'] in _SUPPLIES]
+    except Exception:
+        log.exception('Failed to load supplies for general store')
+        return []
+
+
 async def _general_store(ctx: GameContext, *, numbers: object = None) -> None:
     """Buy food and drink supplies. Mirrors SPUR.SHOP.S `general` subroutine.
 
@@ -46,12 +66,14 @@ async def _general_store(ctx: GameContext, *, numbers: object = None) -> None:
     forwarded to _load_store_rations() to stock a different rack instead.
     """
     from base_classes import PlayerMoneyTypes
-    from items import Rations
+    from items import Item, ItemCategory, Rations
 
     player = ctx.player
     inv = getattr(player, 'inventory', None)
 
     store_items = _load_store_rations(numbers)
+    if store_items and numbers is None:
+        store_items = store_items + _load_store_supplies()
     if not store_items:
         await ctx.send('The shelves are bare. Come back later.')
         return
@@ -113,12 +135,19 @@ async def _general_store(ctx: GameContext, *, numbers: object = None) -> None:
             continue
 
         from inventory import PACK_FULL_MESSAGE
-        item = Rations(
-            number=chosen['number'],
-            name=chosen['name'],
-            kind=chosen['kind'],
-            price=chosen['price'],
-        )
+        if chosen.get('supply'):
+            if chosen['number'] == LANTERN_ID and carried_qty.get(LANTERN_ID):
+                await ctx.send('You already have a lantern. A flask of oil will fill it.')
+                continue
+            item = Item(id_number=chosen['number'], name=chosen['name'],
+                        category=ItemCategory.ITEM)
+        else:
+            item = Rations(
+                number=chosen['number'],
+                name=chosen['name'],
+                kind=chosen['kind'],
+                price=chosen['price'],
+            )
         if inv is None or not inv.add(item):
             await ctx.send(PACK_FULL_MESSAGE)
             continue

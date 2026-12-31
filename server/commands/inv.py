@@ -112,6 +112,11 @@ def _format_entry(entry: InventoryEntry, index: int, worn: bool = False, player=
     # left" -- and avoid "90% worn" reading backwards as "90% worn out".
     condition = getattr(entry.item, 'condition', None)
     worn_str = f' [{condition}% left]' if worn and condition is not None else ''
+    # A torch or lantern (light.py): moves left, in the one that's in use
+    from light import fuel_left, is_light
+    if is_light(entry.item):
+        lit = getattr(player, 'lit_light', None) == entry.item.id_number
+        worn_str += f' [{"lit, " if lit else ""}{fuel_left(entry.item)} moves left]'
     return f'{index:>3}. {qty}{name}{ammo_str}{charges_str}{container_str}{worn_str}'
 
 

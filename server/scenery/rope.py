@@ -67,6 +67,10 @@ async def shoot_rope(ctx, direction: str) -> bool:
     if int(getattr(player, 'ammo_rounds', 0) or 0) < 1:
         await ctx.send('Your bow has no arrows. |command|USE|reset| some to load it.')
         return False
+    from light import too_dark
+    if too_dark(ctx):
+        await ctx.send("It's too dark to see what you're shooting at.")
+        return False
     found = find_action(ctx, f'shoot rope {direction}')
     if found is None:
         await ctx.send(_why_not(ctx, 'There is nothing that way for the arrow to catch.'))

@@ -61,6 +61,7 @@ Two days later, it's back.
 | --- | --- |
 | `room` | The line shown in the room's description |
 | `look` | What `LOOK` and `EXAMINE` say. Left out, they show the `room` line |
+| `dark` | In a dark room, what a player without a light notices: something they feel or hear |
 | `do` | What players can do to it. See below |
 | `on` | What happens when a player leaves `north`, `east`, `south`, `west`, `up` or `down` |
 | `mend` | `hours` until the object changes by itself, and the state it will `become` |
@@ -88,9 +89,17 @@ has the same `say`, `others` and `become` as a rule under `on`.
 | `shoot rope up`, or any other direction | An Archer with a rope, a readied bow and a loaded arrow |
 | `tie rope` | Anyone with a rope |
 | `get rope` | The player who put the rope there |
+| `get key`, or `get` and any other word | Anyone who can see it. They also get an item: `"gives": 174` is that item's number in `objects.json` |
 
 A state with no `room` and no `look` can't be seen. That's how the oak's
 rope starts out: its first state, `none`, only says where a rope could go.
+
+## Dark rooms
+
+A room is dark if its `flags` in the level's own file, such as
+`level_1.json`, include `"dark"`. Without a light, players only see "It's
+pitch black." and the `dark` line of each object there. The bottom of the
+chasm, room 38 in `level_1.json`, is one.
 
 ## One object, two rooms
 

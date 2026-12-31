@@ -480,6 +480,18 @@ class UseCommand(Command):
                     await session._monster_dies(ctx, player_killed=True)
             return CommandResult.ok()
 
+        # ---- Torch, lantern, flask of oil: same as LIGHT and FILL (light.py)
+        import light as lights
+        if lights.is_light(item):
+            if getattr(player, 'lit_light', None) == item_no:
+                await lights.douse(ctx)
+            else:
+                await lights.light(ctx, item_no)
+            return CommandResult.ok()
+        if item_cat == ItemCategory.ITEM and item_no == lights.OIL_ID:
+            await lights.fill_lantern(ctx)
+            return CommandResult.ok()
+
         # ---- Tool kit (#133): repair a broken spacesuit and/or a broken
         # communicator (SPUR.USE.S 'tool' label) -- not consumed on use. ----
         if item_no == _TOOL_KIT_ID:

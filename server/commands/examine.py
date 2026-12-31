@@ -542,8 +542,10 @@ class ExamineCommand(Command):
         from commands.get import _room_available_items
         inv          = getattr(ctx.player, 'inventory', None)
         inv_entries  = list(inv.entries()) if inv is not None else []
-        room_entries = list(_room_available_items(ctx))
-        monster      = room_monster(ctx)
+        from light import too_dark
+        dark         = too_dark(ctx)    # then it's only what they're carrying
+        room_entries = [] if dark else list(_room_available_items(ctx))
+        monster      = None if dark else room_monster(ctx)
 
         if not positional:
             # SPUR's "EXAMINE ALL" (exam.b/plyr.loc): everything carried,
@@ -572,7 +574,7 @@ class ExamineCommand(Command):
             # see commands/loot.py): every other player sharing the room
             # gets listed as "watches you.." or, if unconscious, "lies
             # unconscious.", sentence-cased per this port's convention.
-            for other_ctx in _room_players(ctx, exclude=ctx):
+            for other_ctx in [] if dark else _room_players(ctx, exclude=ctx):
                 other_name = (getattr(other_ctx.player, 'name', '') or '').strip()
                 if not other_name:
                     continue
@@ -580,7 +582,9 @@ class ExamineCommand(Command):
                           else 'watches you..')
                 await ctx.send(f'{other_name} {status}')
                 examined_any = True
-            if not examined_any:
+            if dark:
+                await ctx.send("It's too dark to see anything else.")
+            elif not examined_any:
                 await ctx.send('This area is empty..')
             return CommandResult.ok()
 
@@ -592,6 +596,10 @@ class ExamineCommand(Command):
             if target in iname.lower():
                 await self._describe_item(ctx, iname, item)
                 return CommandResult.ok()
+
+        if dark:
+            await ctx.send("It's too dark to see that.")
+            return CommandResult.ok()
 
         for name, entry, _remove_fn in room_entries:
             if target in name.lower():

@@ -1666,7 +1666,18 @@ New in TADA, no SPUR precedent.
   works for anyone at the top of the oak. Everyone can climb it past the planks, whatever state they're
   in. Only its owner can GET ROPE; otherwise it's gone 24 hours after it was hung.
 
+- ✅ **Dark rooms and lights** (`light.py`) — a room with the flag `dark` shows nothing without a light:
+  no description, items, monsters or names. LOOK, EXAMINE and GET fail there, except for things carried.
+  A light is a lit torch (#171, 30 moves) or lantern (#172, 100 moves), or Wizard's Glow; one is enough
+  for everyone in the room, and Orcs need none. LIGHT, DOUSE and FILL; a flask of oil (#173) fills a
+  lantern. The Shoppe's General Store sells them for 20, 200 and 30 silver. Lights burn on the same
+  commands that cost food and drink, and go out when the player logs off.
+- ✅ **The chasm** (level 1 rooms 39 and 38) — a rope, or wings, gets a party down from the Cavern Ledge.
+  The bottom is dark. A skeleton holds the iron key (#174), and has it again an hour after someone takes
+  it. Nothing uses the key yet. West is one way: up through a trap door in the bar's floor.
+
 ### Future
+- Something for the iron key to open.
 - More actions (OPEN, PUSH), and rules that need an item, race or Strength — for the
   manhole between level 6's Yellow Brick Road and level 8 room 149.
 - An in-game scenery editor, alongside `editplayer` and `editmonsters`.

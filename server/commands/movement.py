@@ -65,6 +65,7 @@ _WASD_ALIASES: dict[str, str] = {
 # live -- moving to room 49 on a different level triggered the bar.
 _BAR_LEVEL   = 1
 _BAR_ROOM    = 37   # Wall Bar & Grill
+_CHASM_ROOM  = 38   # Bottom Of The Chasm: its way west is the bar's trap door
 _SHOPPE_ROOM = None  # Shoppe is reached via rc/rt elevator, not a map room
 
 # The Allies' Guild (skip branch SPUR.MISC8.S s.guild) is a hardcoded
@@ -228,6 +229,49 @@ async def _enter_bar(ctx: GameContext) -> None:
     await ctx.server._show_room(ctx)
 
 
+async def _climb_into_bar(ctx: GameContext) -> None:
+    """West from the bottom of the chasm (Ryan's idea, New in TADA): up
+    through a trap door in the bar's floor. One way only. Followers come up
+    too, but each player's visit to the bar is their own, so they stand at
+    the door until they type GO BAR."""
+    import guild_follow
+    from bar.main import enter_bar
+    from flight import flight_of
+    from presence import broadcast_area
+    from room_notices import names_phrase, notify_except, who
+    from visited_rooms import mark_visited
+
+    name  = who(ctx.player)
+    group = guild_follow.gather_group(ctx, from_level=_BAR_LEVEL, from_room=_CHASM_ROOM)
+    await guild_follow.lose_track(ctx, group)
+    await notify_except(ctx, [f'{name} climbs up to the west.'], group.clients)
+    verb = 'fly' if flight_of(ctx) else 'climb'
+    await ctx.send(f'You {verb} toward the smell of hash, bump your head on a trap door, '
+                   'and push.')
+    guild_follow.relocate_followers(ctx, group, from_room=_CHASM_ROOM,
+                                    to_level=_BAR_LEVEL, to_room=_BAR_ROOM)
+    ctx.client.room = _BAR_ROOM
+    ctx.player.map_room = _BAR_ROOM
+    ctx.player.unsaved_changes = True
+    mark_visited(ctx.player, _BAR_LEVEL, _BAR_ROOM)
+
+    if group.following:
+        await ctx.send('One by one, your heads pop up through the floor of the bar.')
+        seen = (f"A trap door creaks open, and {names_phrase([name, *group.following])} "
+                'pop up through the floor, one by one!')
+    else:
+        await ctx.send('Your head pops up through the floor of the bar!')
+        seen = f"A trap door creaks open, and {name}'s head pops up through the floor!"
+    await broadcast_area(ctx, 'Bar', seen)
+    await notify_except(ctx, [seen], group.clients)
+    for fctx in group.moving:
+        await fctx.send(f'You climb after {name}, and your head pops up through the floor '
+                        'of the bar! Type |command|GO BAR|reset| to look around.')
+    await ctx.send('The trap door drops shut behind you.')
+    await enter_bar(ctx, through_floor=True)
+    await ctx.server._show_room(ctx)
+
+
 class MoveCommand(Command):
     """Move the player's character between rooms."""
 
@@ -272,6 +316,13 @@ class MoveCommand(Command):
         # exactly those four letters; every other token (full words, n, u,
         # d as a full word "down", etc.) is unambiguous and resolves the
         # same regardless of the player's keymap choice.
+        # Already at its door: up through the floor behind a leader, or
+        # logged on again after leaving from in there.
+        if (token == 'bar' and int(getattr(ctx.client, 'room', 0) or 0) == _BAR_ROOM
+                and int(getattr(ctx.player, 'map_level', 1) or 1) == _BAR_LEVEL):
+            await _enter_bar(ctx)
+            return CommandResult.ok()
+
         direction = None
         if token in _WASD_ALIASES and getattr(ctx.player.command_settings, 'wasd_movement', False):
             direction = _WASD_ALIASES.get(token)
@@ -355,6 +406,9 @@ class MoveCommand(Command):
             if not dest and rt and ((direction == 'u' and rc == 1) or (direction == 'd' and rc == 2)):
                 dest = rt
             if dest and int(dest) == _BAR_ROOM and player_level == _BAR_LEVEL:
+                if int(room_no) == _CHASM_ROOM:
+                    await _climb_into_bar(ctx)
+                    return CommandResult.ok()
                 await _enter_bar(ctx)
                 return CommandResult.ok()
 

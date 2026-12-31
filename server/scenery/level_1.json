@@ -1,0 +1,132 @@
+{
+  "39": [
+    {
+      "name": "chasm",
+      "words": ["chasm", "edge", "crack"],
+      "states": {
+        "deep": {
+          "look": "The walls drop straight down into the dark. You can't see the bottom."
+        }
+      }
+    },
+    {
+      "name": "rope",
+      "states": {
+        "none": {
+          "on": {
+            "down": {
+              "fly_past": true,
+              "say": "The walls are too sheer to climb. You would need a rope.",
+              "others": "{name} peers over the edge, and backs away.",
+              "stop": true
+            }
+          },
+          "do": {
+            "tie rope": {
+              "say": "You tie the rope around a rock and drop the end into the chasm. It's a long time before it goes slack.",
+              "others": "{name} ties a rope around a rock and drops the end into the chasm.",
+              "become": "tied"
+            }
+          }
+        },
+        "tied": {
+          "room": "A rope hangs over the edge, down into the dark.",
+          "look": "It's tied fast around a rock, and it looks strong enough to climb.",
+          "on": {
+            "down": {
+              "fly_past": true,
+              "say": "You climb down the rope, into the dark.",
+              "others": "{name} climbs down the rope, into the dark."
+            }
+          },
+          "do": {
+            "get rope": {
+              "say": "You untie the rope, pull it up and coil it.",
+              "others": "{name} unties the rope, pulls it up and coils it.",
+              "become": "none"
+            }
+          },
+          "mend": { "hours": 24, "become": "none" }
+        }
+      }
+    }
+  ],
+  "38": [
+    {
+      "name": "skeleton",
+      "words": ["skeleton", "bones", "hand", "knight"],
+      "states": {
+        "holding": {
+          "dark": "Something crunches under your foot.",
+          "room": "A skeleton sits against the wall, one bony hand closed around a key.",
+          "look": "Whoever it was wore good boots, and fell a long way. The key is iron, and the fingers around it look brittle.",
+          "do": {
+            "get key": {
+              "gives": 174,
+              "say": "The fingers crack open, one by one, and the iron key drops into your palm.",
+              "others": "{name} pries an iron key from the skeleton's hand.",
+              "become": "empty"
+            }
+          }
+        },
+        "empty": {
+          "dark": "Something crunches under your foot.",
+          "room": "A skeleton sits against the wall, one bony hand held out.",
+          "look": "Whoever it was wore good boots, and fell a long way. The hand is empty.",
+          "mend": { "hours": 1, "become": "holding" }
+        }
+      }
+    },
+    {
+      "name": "rope",
+      "same_as": "39/rope",
+      "states": {
+        "none": {
+          "on": {
+            "up": {
+              "fly_past": true,
+              "say": "The rock is too sheer to climb. You would need a rope.",
+              "others": "{name} tries to climb the rock, and slides back down.",
+              "stop": true
+            }
+          },
+          "do": {
+            "shoot rope up": {
+              "say": "Your arrow catches on the ledge far above, and the rope uncoils down the rock.",
+              "others": "{name} shoots an arrow at the ledge far above, and a rope uncoils down the rock.",
+              "become": "tied"
+            }
+          }
+        },
+        "tied": {
+          "dark": "A rope brushes against your face.",
+          "room": "A rope hangs down the rock from the ledge above.",
+          "look": "It hangs from the ledge, and it looks strong enough to climb.",
+          "on": {
+            "up": {
+              "fly_past": true,
+              "say": "You climb the rope.",
+              "others": "{name} climbs the rope."
+            }
+          },
+          "do": {
+            "get rope": {
+              "say": "You shake the rope loose and coil it up.",
+              "others": "{name} shakes the rope loose and coils it up.",
+              "become": "none"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "trap door",
+      "words": ["trap door", "planks", "handholds", "square"],
+      "states": {
+        "shut": {
+          "look": "A thin line of light shows around the planks, and you can smell hash. It must be a trap door."
+        }
+      }
+    }
+  ]
+}

@@ -1166,6 +1166,30 @@
             "name": "rope",
             "type": "misc",
             "price": 1
+        },
+        {
+            "number": 171,
+            "name": "torch",
+            "type": "misc",
+            "price": 2
+        },
+        {
+            "number": 172,
+            "name": "lantern",
+            "type": "misc",
+            "price": 20
+        },
+        {
+            "number": 173,
+            "name": "flask of oil",
+            "type": "misc",
+            "price": 3
+        },
+        {
+            "number": 174,
+            "name": "iron key",
+            "type": "misc",
+            "price": 1
         }
     ]
 }

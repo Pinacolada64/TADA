@@ -35,6 +35,12 @@ def describe(server, level: int, room_no: int, desc: str) -> str:
     return desc.strip()
 
 
+def describe_dark(server, level: int, room_no: int) -> str:
+    """What someone without a light notices about the objects here."""
+    return ' '.join(text for obj in _objects_in(server, level, room_no)
+                    if (text := _state_of(obj).get('dark', '')))
+
+
 def look_text(ctx, target: str) -> str | None:
     """What LOOK or EXAMINE says about *target*, or None if it isn't
     scenery in this room."""
