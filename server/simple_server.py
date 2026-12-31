@@ -230,6 +230,13 @@ class Server:
         except Exception:
             logging.exception('Failed to apply room alignment overrides')
 
+        self.scenery = {}
+        try:
+            from scenery import load_scenery
+            self.scenery = load_scenery(self.game_map)
+        except Exception:
+            logging.exception('Failed to load scenery')
+
         self._place_wild_horse()
         self._place_dwarf()
 
@@ -983,7 +990,9 @@ class Server:
         lines.append(f"{clean_name}{f'  {sigil}' if sigil else ''}{debug_room_no}")
 
         if getattr(room, 'desc', None):
-            lines += ['', room.desc]
+            # Objects that change (scenery/) have their own line in here.
+            import scenery
+            lines += ['', scenery.describe(self, level, int(room_no), room.desc)]
 
         seen = []
 
@@ -1251,6 +1260,12 @@ class Server:
         if not room:
             await ctx.send("Can't go there.")
             logging.debug('EXIT (no room) direction=%r', direction)
+            return
+
+        # Something in the room may get in the way (planks that snap, say).
+        import scenery
+        if not await scenery.before_move(ctx, direction, level=level, room_no=int(room_no)):
+            logging.debug('EXIT (stopped by scenery) direction=%r room=%r', direction, room_no)
             return
 
         dest = room.get_exit(direction)

@@ -985,7 +985,8 @@ No SPUR-source mechanic exists for wager/stakes (gold only changes hands via win
   `simple_server.py` reads `level_<N>.json` for `N` in 1..8 (level 7 = SPUR's 7th
   dungeon level; level 8 = "Forest of Canolbarth", a TADA addition built by
   `tools/build_level_8_json.py`, non-grid breadth-first layout) — but neither the
-  elevator nor a traced in-game entrance reaches them yet; the hidden-exit
+  elevator nor a traced in-game entrance reaches them yet (level 7 now has
+  the Scroll of the House); the hidden-exit
   row-arithmetic method in the Flee/Travel section still only covers levels 1/2/5/6.
 - ✅ **Player List** — browse online/offline players by wildcard pattern
 - ✅ **Healer's Den** (`shoppe/healer.py`) — buy back lost hit points at 25
@@ -1639,6 +1640,27 @@ well-developed prototype worth preserving and eventually integrating into `simpl
   renderer.
 - Server timezone (from `server_setup.py`) should be the single source of truth passed to
   `GameClock` at startup.
+
+---
+
+## Scenery that changes (`server/scenery/`)
+
+New in TADA, no SPUR precedent.
+
+- ✅ **Objects with states** — an object in a room is always in one named state, which sets its line
+  in the room description, what LOOK/EXAMINE say, and the rules for leaving each way (chance, damage,
+  stopping the player, changing state). Data, not code: `server/scenery/level_<N>.json`, explained in
+  `server/scenery/README.md`.
+- ✅ **State is shared and saved** — the same for every player, kept across restarts in
+  `run/server/scenery_state.json`. An object can mend itself after a number of hours.
+- ✅ **The planks** (level 8 rooms 5 and 252) — climbing has a 10% chance to crack one; a cracked one
+  has a 33% chance to snap (1-6 hit points, never fatal). Broken planks block the way up, and cost a
+  1-6 hit point drop on the way down. The Phanatons mend them 24 hours after they crack or break.
+
+### Future
+- Actions beyond moving (OPEN, CLIMB, PUSH), and rules that need an item, race or Strength — for the
+  manhole between level 6's Yellow Brick Road and level 8 room 149.
+- An in-game scenery editor, alongside `editplayer` and `editmonsters`.
 
 ---
 
