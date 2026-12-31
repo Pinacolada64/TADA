@@ -36,6 +36,7 @@ from messages import load_messages, send_message
 from commands.command_processor import create_command_processor
 from commands.base_command import Mode
 from commands.prefs import _MIN_COLS, _MAX_COLS, _MIN_ROWS, _MAX_ROWS
+from screen_size import clamp
 from terminal import Translation
 
 DEFAULT_PORT = 34083
@@ -532,10 +533,16 @@ class Server:
             # Same bounds as commands/prefs.py's "Custom" screen-size prompt
             # (_MIN_COLS/_MAX_COLS/_MIN_ROWS/_MAX_ROWS) so a client-reported
             # size can't produce a stored value manual entry would reject.
-            if isinstance(client_init.columns, int) and _MIN_COLS <= client_init.columns <= _MAX_COLS:
-                ctx.player.client_settings.screen_columns = client_init.columns
-            if isinstance(client_init.rows, int) and _MIN_ROWS <= client_init.rows <= _MAX_ROWS:
-                ctx.player.client_settings.screen_rows = client_init.rows
+            # A window outside them gets the nearest size allowed: ignoring
+            # it left a 200-column window with 40-column text.
+            columns = clamp(client_init.columns, _MIN_COLS, _MAX_COLS)
+            rows    = clamp(client_init.rows, _MIN_ROWS, _MAX_ROWS)
+            if columns:
+                ctx.player.client_settings.screen_columns = columns
+            if rows:
+                ctx.player.client_settings.screen_rows = rows
+            # Read by commands/connect.py: a guest is asked if it's False.
+            ctx.client.screen_size_known = bool(columns and rows)
 
             await self.send_message(
                 ctx.writer,

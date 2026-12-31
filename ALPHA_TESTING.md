@@ -218,6 +218,7 @@ don't lead anywhere.
 | C4 | `prefs`: change your colors and your screen size | the change shows straight away, and is still there after you log in again |
 | C5 | Have somebody shout while you're typing a long line | your typing isn't disturbed |
 | C6 | Lose your connection: turn off the network in the middle of a fight, then come back | your character is safe, and isn't stuck |
+| C7 | `connect guest` with a client other than ours, such as `simple_client.py` | the game shows a ruler and asks your screen size. Afterwards the text fits your window |
 
 The Commodore 64 and 128 clients aren't ready for testers yet. If you have
 a real one and want to help early, tell us.

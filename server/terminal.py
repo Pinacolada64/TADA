@@ -362,6 +362,14 @@ class ClientSettings:
     # PREFS 'T' -> 'V' (Video Settings (C64)), PETSCII connections only.
     cursor_blink_speed: int = 2
 
+    def __init__(self):
+        # This class isn't a dataclass, so the defaults above are shared by
+        # every player. PREFS changes these two in place, which used to
+        # change them for everyone still on the defaults, the next guest
+        # included.
+        self.colors       = TerminalColors()
+        self.tab_settings = TabSettings()
+
     # New in TADA: Player._load() never restored client_settings at all
     # (only save() dumped it, via a generic __dict__ fallback that also
     # serialized Enum members as their full class reflection instead of
