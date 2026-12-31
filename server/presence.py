@@ -4,6 +4,8 @@ Areas currently using this:
     'elevator' — elevator car (shoppe/elevator.py)
     'shoppe'   — merchant annex (shoppe/main.py)
     'bar'      — Wall Bar & Grill (future)
+    'Inn'      — the Inn, inside the Shoppe (shoppe/inn.py)
+    "Healer's Den" — likewise (shoppe/healer.py)
 
 Usage pattern
 -------------
@@ -16,9 +18,17 @@ Usage pattern
             ...interaction loop...
         finally:
             await leave_area(ctx, 'shoppe')
+
+Or, for a place inside another one (the Inn inside the Shoppe), let
+visit_area() do all of that plus the "Also here:" line, and ask questions
+with prompt_in_area() so players can SAY things to each other meanwhile:
+
+    async with visit_area(ctx, 'Inn'):
+        raw = await prompt_in_area(ctx, 'Inn', answers={'r', 'b'})
 """
 import asyncio
 import logging
+from contextlib import asynccontextmanager
 
 log = logging.getLogger(__name__)
 
@@ -58,14 +68,38 @@ async def try_global_command(ctx, raw: str) -> bool:
     token = raw.strip().split()[0]
     # '#37' (teleport shorthand, no space) resolves to the same '#' command
     # as a bare '#' -- match process_command()'s own splitting so the
-    # denylist check sees the right canonical command.
-    lookup_token = '#' if token.startswith('#') and len(token) > 1 else token
+    # denylist check sees the right canonical command. The same goes for
+    # the '"Hello' (say) and ':waves' (pose) shorthands.
+    lookup_token = token[0] if token[0] in '#":' else token
     cmd, _ = processor.find_command(lookup_token)
     if cmd is None or cmd.name in _GLOBAL_COMMAND_DENYLIST:
         return False
 
-    await processor.process_input(raw, ctx=ctx)
+    result = await processor.process_input(raw, ctx=ctx)
+    # QUIT has already said its goodbyes by now, but only the main game loop
+    # looks at its result. Without this the player stayed in the shop, and
+    # could collect QUIT's experience bonus again and again.
+    data = getattr(result, 'data', None)
+    if isinstance(data, dict) and data.get('quit'):
+        ctx.closing = True
     return True
+
+
+async def prompt_in_area(ctx, prompt_text: str, answers, preamble_lines=None):
+    """ctx.prompt(), but the player can also use ordinary commands (SAY,
+    WHO, INV...) before answering; the question is then asked again.
+
+    *answers* are the lowercase replies the question itself wants. They're
+    never treated as commands, so 'n' at a Y/N question means No rather
+    than North. Anything that's neither an answer nor a command is returned
+    for the caller to deal with, as is None (the player is gone).
+    """
+    while True:
+        raw = await ctx.prompt(prompt_text, preamble_lines=preamble_lines)
+        if raw is None or raw.strip().lower() in answers:
+            return raw
+        if not await try_global_command(ctx, raw):
+            return raw
 
 
 def occupants(server, area: str) -> list:
@@ -194,6 +228,8 @@ async def leave_area(ctx, area: str) -> None:
     previous = outer.pop(area.lower(), None) if isinstance(outer, dict) else None
     ctx.client.virtual_location = previous
     ctx.client.presence_area = previous
+    if getattr(ctx, 'signed_off', False) is True:
+        return      # commands/quit.py already said "falls asleep" in here
     name = getattr(ctx.player, 'name', '???')
     left = f'{name} steps out of {_area_phrase(area)}.'
     await broadcast_area(ctx, area, left)
@@ -201,3 +237,24 @@ async def leave_area(ctx, area: str) -> None:
         await broadcast_area(ctx, previous, left)
     else:
         await broadcast_open_room(ctx, left)
+
+
+@asynccontextmanager
+async def visit_area(ctx, area: str):
+    """Everything about a visit to *area* that concerns other players.
+
+    Used as `async with visit_area(ctx, 'Inn'):` -- the code before `yield`
+    runs on the way in, the code after it on the way out, however the
+    player leaves. The place they came from and the people already in
+    *area* are both told, and the visitor sees who else is there.
+    """
+    name = getattr(ctx.player, 'name', '???')
+    await broadcast_nearby(ctx, f'{name} steps into {_area_phrase(area)}.')
+    await enter_area(ctx, area)
+    try:
+        others = others_present(ctx, area)
+        if others:
+            await ctx.send(f'Also here: {", ".join(others)}')
+        yield
+    finally:
+        await leave_area(ctx, area)

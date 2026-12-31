@@ -1,0 +1,146 @@
+"""tests/shoppe/test_inn_healer_company.py
+
+Players in the Inn and the Healer's Den (shoppe/inn.py, shoppe/healer.py)
+see each other come and go and can talk with SAY -- presence.py's
+visit_area() and prompt_in_area(). Uses the real SayCommand and the real
+GameContext.send_room(), with only the network left out.
+"""
+from __future__ import annotations
+
+import unittest
+from types import SimpleNamespace
+
+from base_classes import PlayerMoneyTypes
+from commands.command_processor import CommandProcessor
+from commands.quit import QuitCommand
+from commands.say import SayCommand
+from network_context import GameContext
+from player import Player
+from presence import enter_area
+from shoppe.healer import main as healer_main
+from shoppe.inn import main as inn_main
+
+INN = 'Inn'
+DEN = "Healer's Den"
+
+
+class _Ctx:
+    closing = False
+    send_room = GameContext.send_room
+
+    def __init__(self, server, name, responses=(), level=1):
+        self.player = Player(name=name)
+        self.player.map_level = level
+        self.player.hit_points = 16
+        self.player.experience = 0
+        self.player.set_silver_absolute(PlayerMoneyTypes.IN_HAND, 1000)
+        self._q = list(responses)
+        self.sent: list[str] = []
+        self.server = server
+        self.client = SimpleNamespace(room=1, ctx=self, virtual_location=None,
+                                      presence_area=None)
+        processor = CommandProcessor(self.client)
+        processor.register_command(SayCommand())
+        processor.register_command(QuitCommand())
+        self.client.command_processor = processor
+        server.clients[name] = self.client
+
+    async def send(self, *args):
+        for a in args:
+            self.sent.extend(a if isinstance(a, list) else [a])
+
+    async def prompt(self, prompt_text='', preamble_lines=None):
+        if self.closing:
+            return None
+        return self._q.pop(0) if self._q else None
+
+
+class TestCompany(unittest.IsolatedAsyncioTestCase):
+    def setUp(self):
+        self.server = SimpleNamespace(clients={})
+
+    async def _at(self, name, *areas, level=1):
+        ctx = _Ctx(self.server, name, level=level)
+        for area in areas:
+            await enter_area(ctx, area)
+        return ctx
+
+    async def _visitor(self, *responses):
+        ctx = _Ctx(self.server, 'Rulan', responses)
+        await enter_area(ctx, 'Shoppe')
+        return ctx
+
+    async def test_arrive_talk_and_leave(self):
+        for area, main in ((INN, inn_main), (DEN, healer_main)):
+            with self.subTest(area=area):
+                self.server.clients.clear()
+                ann = await self._at('Ann', 'Shoppe', area)
+                shopper = await self._at('Bob', 'Shoppe')
+                lobby = await self._at('Cid')
+                upstairs = await self._at('Dee', 'Shoppe', area, level=2)
+                for other in (ann, shopper, lobby, upstairs):
+                    other.sent.clear()
+
+                visitor = await self._visitor('n', 'n', 'say Hello!', '')
+                for other in (ann, shopper, lobby, upstairs):
+                    other.sent.clear()
+                await main(visitor)
+
+                came, went = (f'Rulan steps {way} the {area}.' for way in ('into', 'out of'))
+                self.assertEqual(ann.sent, [came, 'Rulan exclaims, "Hello!"', went])
+                self.assertEqual(shopper.sent, [came, went])   # no eavesdropping
+                self.assertEqual(lobby.sent, [])
+                self.assertEqual(upstairs.sent, [])
+                self.assertIn('Also here: Ann', visitor.sent)
+                self.assertIn('You exclaim, "Hello!"', visitor.sent)
+                self.assertEqual(visitor.client.virtual_location, 'Shoppe')
+
+    async def test_talking_does_not_answer_a_question(self):
+        """SAY at a Y/N or a number question: the question is asked again."""
+        ann = await self._at('Ann', DEN)
+        visitor = _Ctx(self.server, 'Rulan', ['"One moment', 'n', 'y', 'say Four', '4', ''])
+        await healer_main(visitor)
+        self.assertEqual(visitor.player.hit_points, 20)
+        self.assertIn('Rulan says, "One moment"', ann.sent)
+        self.assertIn('Rulan says, "Four"', ann.sent)
+
+    async def test_alone(self):
+        visitor = await self._visitor('')
+        await inn_main(visitor)
+        self.assertNotIn('Also here', '\n'.join(visitor.sent))
+
+    async def test_unhurt_player_can_stay_and_talk(self):
+        ann = await self._at('Ann', DEN)
+        visitor = _Ctx(self.server, 'Rulan', ['say Hi', ''])
+        visitor.player.hit_points = 40
+        await healer_main(visitor)
+        self.assertIn('Rulan says, "Hi"', ann.sent)
+
+    async def test_sleeper_does_not_walk_out(self):
+        ann = await self._at('Ann', INN)
+        visitor = _Ctx(self.server, 'Rulan', ['r', 'y'])
+        await inn_main(visitor)
+        self.assertIn('Rulan falls asleep.', ann.sent)
+        self.assertNotIn('Rulan steps out of the Inn.', ann.sent)
+        self.assertIsNone(visitor.client.virtual_location)
+
+    async def test_dropped_player_is_seen_to_leave(self):
+        """Closing the client (ctx.closing) isn't signing off: nobody has
+        said "falls asleep", so the others are still told."""
+        ann = await self._at('Ann', INN)
+        visitor = _Ctx(self.server, 'Rulan')
+        visitor.closing = True
+        await inn_main(visitor)
+        self.assertIn('Rulan steps out of the Inn.', ann.sent)
+
+    async def test_quit_really_quits(self):
+        """QUIT used to say goodbye and leave the player in the shop, free to
+        QUIT again for another experience bonus."""
+        visitor = _Ctx(self.server, 'Rulan', ['quit', 'y', 'quit', 'y'])
+        await inn_main(visitor)
+        self.assertTrue(visitor.closing)
+        self.assertEqual(visitor._q, ['quit', 'y'])
+
+
+if __name__ == '__main__':
+    unittest.main()

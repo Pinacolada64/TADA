@@ -160,6 +160,8 @@ class SayCommand(Command):
                                     "for |command|say #split off|reset|."),
         ],
         notes = [
+            "Inside a place such as the Inn or the Healer's Den, only the players "
+            "in there with you hear it.",
             "Say Split (PREFS 'Y') must be on for ',,' and ',,,' to do "
             "anything special -- otherwise they're just literal commas.",
             "|command|say #verb=off|reset| also accepts |command|say #verb=|reset| and |command|say #verb=none|reset|.",

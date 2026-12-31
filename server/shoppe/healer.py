@@ -17,10 +17,13 @@ Differences from the original, all deliberate:
 - v3.0 *lowered* HP that was over the maximum (`if hp>t then hp=t`).
   Not ported: it would rob a player of a Scroll of Endurance's bonus.
 - Costs are in silver, not gold.
+- You stay until you choose to leave, even if you're unhurt, so players
+  can meet here and talk (presence.visit_area/prompt_in_area).
 """
 import logging
 
 from network_context import GameContext
+from presence import prompt_in_area, try_global_command, visit_area
 
 log = logging.getLogger(__name__)
 
@@ -43,7 +46,8 @@ def healthy_hp(player) -> int:
 
 
 async def _ask_yes_no(ctx: GameContext, question: str) -> bool:
-    raw = await ctx.prompt('Y/N', preamble_lines=[f'{question} Y/N'])
+    raw = await prompt_in_area(ctx, 'Y/N', answers={'y', 'yes', 'n', 'no'},
+                               preamble_lines=[f'{question} Y/N'])
     return raw is not None and raw.strip().upper() in ('Y', 'YES')
 
 
@@ -69,6 +73,8 @@ async def _ask_partial(ctx: GameContext, wounds: int) -> int:
         try:
             amount = int(raw.strip())
         except ValueError:
+            if await try_global_command(ctx, raw):      # SAY, WHO...
+                continue
             await ctx.send('The healer waits for you to name a number.')
             continue
         if amount < 1:
@@ -85,15 +91,34 @@ async def _ask_partial(ctx: GameContext, wounds: int) -> int:
 
 async def main(ctx: GameContext) -> None:
     """Buy back lost hit points at 25 silver each. (SPUR.INNS.S healer)"""
+    await ctx.send(['', "You have entered the Healer's Den!", ''])
+    async with visit_area(ctx, "Healer's Den"):
+        welcome = await _consult(ctx)
+        while True:
+            raw = await prompt_in_area(
+                ctx, 'Healer',
+                answers={'h', 'heal', 'q', 'x', ''},
+                preamble_lines=[f'[H]eal, or {ctx.player.return_key} to leave'])
+            if raw is None or raw.strip().lower() in ('', 'q', 'x'):
+                break
+            if raw.strip().lower() in ('h', 'heal'):
+                welcome = await _consult(ctx) or welcome
+            else:
+                await ctx.send('The healer does not understand you.')
+        if welcome:
+            await ctx.send('The healer says, "Come again soon!" as you leave.')
+
+
+async def _consult(ctx: GameContext) -> bool:
+    """The healer looks the player over and offers to heal them. Returns
+    False if they aren't hurt, and so not welcome."""
     from base_classes import PlayerMoneyTypes
 
     player = ctx.player
-    await ctx.send(['', "You have entered the Healer's Den!", ''])
-
     wounds = healthy_hp(player) - int(player.hit_points or 0)
     if wounds <= 0:
         await ctx.send('"You do not need my services... begone! I have work to do!"')
-        return
+        return False
 
     silver = player.get_silver(PlayerMoneyTypes.IN_HAND)
     full_cost = wounds * _COST_PER_HP
@@ -132,5 +157,4 @@ async def main(ctx: GameContext) -> None:
             '',
             f'(Hit points: {player.hit_points})',
         ])
-
-    await ctx.send('The healer says, "Come again soon!" as you leave.')
+    return True

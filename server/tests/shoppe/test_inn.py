@@ -6,6 +6,7 @@ Merchant Shoppe via the free-text INN command word.
 from __future__ import annotations
 
 import unittest
+from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
 from base_classes import PlayerMoneyTypes, PlayerRace, PlayerStat
@@ -21,6 +22,8 @@ class _FakeCtx:
         self.sent: list = []
         self.player = player
         self.send_room = AsyncMock()
+        self.client = SimpleNamespace(room=1, ctx=self)
+        self.server = SimpleNamespace(clients={1: self.client})
 
     async def send(self, *args):
         for a in args:
@@ -128,7 +131,6 @@ class TestShoppeDispatch(unittest.IsolatedAsyncioTestCase):
         from shoppe.main import _shoppe_session, _show_menu
         player = _player()
         ctx = _FakeCtx(['inn', 'r', 'y', 'inn'], player)
-        ctx.server = None
         with patch('shoppe.main.others_present', return_value=[]):
             await _show_menu(ctx)
             await _shoppe_session(ctx, player)
