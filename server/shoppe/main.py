@@ -6,6 +6,7 @@ from pathlib import Path
 
 from network_context import GameContext
 from light import LANTERN_ID, OIL_ID, TORCH_ID
+from scenery.rope import ROPE_ID
 from presence import enter_area, leave_area, broadcast_open_room, others_present, try_global_command
 
 log = logging.getLogger(__name__)
@@ -36,19 +37,21 @@ def _load_store_rations(numbers: object = None) -> list[dict]:
         return []
 
 
-# New in TADA: lights for dark rooms (light.py), sold after the food
-_SUPPLIES = {TORCH_ID: 'Light', LANTERN_ID: 'Light', OIL_ID: 'Fuel'}
+# New in TADA: lights for dark rooms (light.py) and a rope, sold after the food
+_SUPPLIES = {TORCH_ID: 'Light', LANTERN_ID: 'Light', OIL_ID: 'Fuel', ROPE_ID: 'Tool'}
+_ROPE_PRICE = 100    # what Jake's Stable asks
 
 
 def _load_store_supplies() -> list[dict]:
     """The objects.json entries for _SUPPLIES, shaped like rations: with a
     "kind" to show, and the price in silver (ten times objects.json's, as at
-    Olly's)."""
+    Olly's, except for the rope)."""
     path = Path(__file__).parent / '..' / 'objects.json'
     try:
-        items = json.loads(path.read_text())['items']
-        return [{**it, 'kind': _SUPPLIES[it['number']], 'price': it['price'] * 10, 'supply': True}
-                for it in items if it['number'] in _SUPPLIES]
+        items = {it['number']: it for it in json.loads(path.read_text())['items']}
+        return [{**items[number], 'kind': kind, 'supply': True,
+                 'price': _ROPE_PRICE if number == ROPE_ID else items[number]['price'] * 10}
+                for number, kind in _SUPPLIES.items()]
     except Exception:
         log.exception('Failed to load supplies for general store')
         return []

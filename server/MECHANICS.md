@@ -206,6 +206,16 @@ gap: level 5's header declares 400 rooms but `level_5.json` only has 1–373.
 - **Ring of power weakening** — wearing the ring has a 10% per-tick chance to reduce STR/WIS (`SPUR.COMBAT.S:14`)
 - ✅ **Strength drain on hit** — taking damage reduces player Strength by `damage/2` (`ps=ps-(a/2)`); `ps` = Player Strength, not food (`SPUR.COMBAT.S:307`)
 - ✅ **Too weak to wield** — if player Strength < 4, weapon is automatically unreadied (`SPUR.COMBAT.S:321`, `engine.py:290`)
+- ✅ **TIE <monster>** (new in TADA, `combat/tie_up.py`, `commands/tie.py`) — a Thief or an Assassin with a
+  rope (#170) can tie up the monster they're fighting, or open a fight that way. It costs the turn. The chance
+  is 60%, +3 per point of Dexterity over 10, -3 per point of the monster's to-hit over 3, +20 if it's surprised
+  or lost sight of them, -20 for each time it was tied up already this fight; never under 10% or over 90%.
+  A tied monster is helpless: no attacks or spells, and it can't block a FLEE. It sits out 3 turns (one less if
+  it's `tough`, one less at 15 Strength or more, at least 1), then breaks free and attacks. Monsters of 15
+  Strength or more take two: a living ally, or another player in the fight. Snakes, ghosts, blobs, swarms and
+  a few huge things can't be tied. A Thief also finds 5-15 silver plus 5 per level, once a fight; an
+  Assassin's next hit does double damage. The rope comes back at the end of the fight if its owner is
+  still there. When the monster breaks free, it snaps one time in three.
 - **Dusk warning** — message when session time < 120 ticks remain (`SPUR.COMBAT.S:11`)
 
 ---
@@ -1661,7 +1671,7 @@ New in TADA, no SPUR precedent.
   has a 33% chance to snap (1-6 hit points, never fatal). Broken planks block the way up, and cost a
   1-6 hit point drop on the way down. The Phanatons mend them 24 hours after they crack or break.
 
-- ✅ **The rope** (`scenery/rope.py`, item #170, 100 silver at Jake's Stable) — SHOOT ROPE UP needs an
+- ✅ **The rope** (`scenery/rope.py`, item #170, 100 silver at Jake's Stable or the General Store) — SHOOT ROPE UP needs an
   Archer, a readied bow (not a crossbow or a STORM weapon) and a loaded arrow, which is used up. TIE ROPE
   works for anyone at the top of the oak. Everyone can climb it past the planks, whatever state they're
   in. Only its owner can GET ROPE; otherwise it's gone 24 hours after it was hung.

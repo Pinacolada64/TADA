@@ -36,7 +36,7 @@ from combat.resolution import (
     assemble_zu_zv,
     check_special_weapon,
 )
-from combat import lurk
+from combat import lurk, tie_up
 from combat.rewards import gold_from_monster, exp_per_swing
 from flags import PlayerFlags
 from monsters import monster_display_name
@@ -466,6 +466,7 @@ _COMBAT_MENU_WORDS = {
 # movement (FLEE is the way out), is refused for free.
 _COMBAT_TURN_COMMANDS = frozenset({
     'use', 'cast', 'eat', 'drink', 'wear', 'unwear', 'ready', 'unready', 'quit',
+    'tie',
 })
 _COMBAT_FREE_COMMANDS = frozenset({'inv', 'stat', 'look', 'help'})
 
@@ -600,6 +601,14 @@ class CombatSession:
         # (SPUR.COMBAT.S vq=2) -- read by _resolve_monster_hit() to force
         # the monster's counter-attack onto an ally instead of the player.
         self._is_lurking_this_round = False
+        # TIE <monster> (New in TADA, see combat/tie_up.py)
+        self.tied = None               # a TiedUp while the monster's helpless
+        self.times_tied = 0
+        self.tie_tries: dict = {}      # name -> the monster's turn they tried on
+        self.pockets_picked = False
+        self.starting_strength = _monster_hp(self.monster)
+        self.tie_level = 1             # the room's level, set by enter_combat()
+        self.opening: Optional[str] = None   # typed for the player at the first prompt
 
     # ------------------------------------------------------------------
     # Public API
@@ -702,9 +711,10 @@ class CombatSession:
         game_map  = getattr(ctx.server, 'game_map', None)
         room      = game_map.rooms.get(int(room_no)) if game_map and room_no else None
         # A monster that lost sight of the player (SPUR zs=999) isn't in a
-        # position to block the way out.
+        # position to block the way out. Nor is one that's tied up.
         result    = flee_attempt(ctx.player, self.monster,
-                                 monster_is_following=not self._lost_sight, room=room)
+                                 monster_is_following=not self._lost_sight and not self.tied,
+                                 room=room)
         if result.impassable_room:
             await ctx.send("Can't flee from here.")
             return False
@@ -1152,7 +1162,10 @@ class CombatSession:
                     preamble.append('(Or |command|USE|reset|, |command|CAST|reset|, '
                                     '|command|EAT|reset|, |command|DRINK|reset|, '
                                     '|command|INV|reset|...)')
-                raw = await ctx.prompt('Command', preamble_lines=preamble)
+                if self.opening:
+                    raw, self.opening = self.opening, None
+                else:
+                    raw = await ctx.prompt('Command', preamble_lines=preamble)
                 if raw is None:
                     # Client disconnected mid-fight (or sent bye): out of the
                     # fight, which goes on for anyone else still in it.
@@ -1248,7 +1261,7 @@ class CombatSession:
 
                     # Scare: loud weapon frightens monster away early in fight
                     # (SPUR.COMBAT.S scare subroutine, lines 423-430)
-                    if result.monster_scared:
+                    if result.monster_scared and not self.tied:
                         mname_scare = monster_display_name(self.monster).upper()
                         await ctx.send(
                             f'THE THUNDERING NOISE OF THE {result.weapon_name} '
@@ -1335,6 +1348,8 @@ class CombatSession:
                 or getattr(player, 'map_level', None) != level_before):
             self._leave_fight(ctx)
             return 'ended'
+        if (getattr(result, 'data', None) or {}).get('free_turn'):
+            return 'free'
         return 'free' if name in _COMBAT_FREE_COMMANDS else 'turn'
 
     def _leave_fight(self, ctx: 'GameContext') -> None:
@@ -1395,6 +1410,9 @@ class CombatSession:
             # offered at -- consumed here, at the next monster turn.
             charge_first_strike = self._charge_eligible
             self._charge_eligible = False
+
+            if await tie_up.sits_out_turn(ctx, self):
+                return False
 
             mname_cap = monster_display_name(self.monster, capitalize=True)
             if self._roll_lost_sight(player):
@@ -1604,7 +1622,7 @@ class CombatSession:
         # (SPUR.SUB.S potion subroutine, "OF SKILL" branch).
         class_to_hit += getattr(player, 'skill_potion_bonus', None) or 0
         weapons_data = getattr(ctx.server, 'weapons', None) or []
-        return player_attacks(
+        result = player_attacks(
             player, weapon, self.monster,
             class_to_hit=class_to_hit,
             class_damage=class_damage,
@@ -1615,6 +1633,8 @@ class CombatSession:
             is_surprise=self.is_surprise,
             is_lurking=is_lurking,
         )
+        tie_up.strike(ctx, self, result)
+        return result
 
     def _record_hit(self, name: str) -> None:
         """Bump *name*'s landed-blow count for this fight (see _hits_landed)."""
@@ -2582,7 +2602,8 @@ class CombatSession:
 
 async def enter_combat(ctx: 'GameContext', monster: dict, *,
                        monster_initiated: bool = False,
-                       ambushed: bool = False) -> None:
+                       ambushed: bool = False,
+                       opening: Optional[str] = None) -> None:
     """Start a CombatSession for *ctx* against *monster*.
 
     Stores the session in server.active_combats[room_no] so bystanders
@@ -2596,6 +2617,9 @@ async def enter_combat(ctx: 'GameContext', monster: dict, *,
     *ambushed* carries in a "caught off guard" result from the room-entry
     tactical roll (roll_tactical_ambush()): the monster gets a bonus
     second swing on its first attack (CombatSession._ambush_first_strike).
+
+    *opening* is the player's first move, if it isn't a plain attack: what
+    they'd have typed at the combat prompt.
     """
     room_no = getattr(ctx.client, 'room', None)
 
@@ -2613,6 +2637,8 @@ async def enter_combat(ctx: 'GameContext', monster: dict, *,
     session = CombatSession(monster, room_no)
     session.monster_initiated = monster_initiated
     session._ambush_first_strike = ambushed
+    session.opening = opening
+    session.tie_level = int(getattr(ctx.player, 'map_level', 1) or 1)
 
     # SPUR.MISC4.S:69 -- a turf guard (#65/66/67) has a 20% chance to spawn
     # as its guild's captain instead, boosted and reflagged. Rolled here,
@@ -2645,6 +2671,7 @@ async def enter_combat(ctx: 'GameContext', monster: dict, *,
         await session.start(ctx)
     finally:
         release_leader(ctx, session)
+        await tie_up.fight_over(session)
 
 
 def release_leader(ctx: 'GameContext', session: CombatSession) -> None:
@@ -2676,6 +2703,7 @@ async def join_or_lead(ctx: 'GameContext', session: CombatSession, *,
             await session.take_over(ctx)
         finally:
             release_leader(ctx, session)
+            await tie_up.fight_over(session)
         return
     if is_lurking:
         await session.join(ctx, is_lurking=True)
