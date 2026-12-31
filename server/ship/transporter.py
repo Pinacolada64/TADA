@@ -105,7 +105,9 @@ async def main(ctx: GameContext) -> bool:
 
     from shoppe.main import main as shoppe_main
     await shoppe_main(ctx)
-    await ctx.server._show_room(ctx)
+    # A night at the inn (shoppe/inn.py) ends the session.
+    if not getattr(ctx, 'closing', False):
+        await ctx.server._show_room(ctx)
     return True
 
 

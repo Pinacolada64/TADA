@@ -486,7 +486,8 @@ Merchant's annex interaction loop. Entry point: `main(ctx)`.
 
 **New, undocumented shoppe sub-modules:** `shoppe/ollys.py` (505 lines — Olly's,
 booby-trap items), `shoppe/locker.py` (253 lines — Private Locker),
-`shoppe/school.py` (Formal Shield Training — see the changelog section).
+`shoppe/school.py` (Formal Shield Training — see the changelog section),
+`shoppe/inn.py` (the Inn — `INN` at the Shoppe prompt).
 
 ---
 

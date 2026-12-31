@@ -16,6 +16,54 @@ _STAT_RESTORE = {
 _HP_RESTORE_CAP = 20
 
 
+async def sign_off(ctx) -> None:
+    """Everything that happens once a player is definitely leaving: the
+    experience bonus, party farewells, +2 stat restoration and the closing
+    messages. The caller still has to end the session. Shared by QUIT and
+    a night's rest at the inn (shoppe/inn.py)."""
+    player = ctx.player
+
+    # Award bonus silver for experience earned this session
+    # TODO: track session experience separately (ep); for now use total experience
+    exp = getattr(player, 'experience', 0)
+    if exp > 0:
+        bonus = random.randint(0, exp) // 3
+        if bonus > 0:
+            await ctx.send(f'SPUR awards you {bonus:,} silver for your experience.')
+            # TODO: call player.adjust_silver_relative() once that method exists
+            current = player.get_silver(PlayerMoneyTypes.IN_HAND)
+            player.set_silver_absolute(PlayerMoneyTypes.IN_HAND, current + bonus)
+            player.unsaved_changes = True
+
+    # Party member farewells (SPUR.SUB.S "quit"/"al.quote", skip only --
+    # see ally_events/farewell.py for the god/goddess/mortal quote tiers).
+    from ally_events.farewell import farewell_lines
+    for line in farewell_lines(player):
+        await ctx.send(line)
+
+    # Stat restoration (+2 each if below cap) — original SPUR: only if not in combat (cr=0)
+    # TODO: check combat state (cr flag) once combat is wired up
+    for stat, cap in _STAT_RESTORE.items():
+        current_val = player.stats.get(stat, 0)
+        if current_val < cap:
+            player.stats[stat] = min(current_val + 2, cap)
+            player.unsaved_changes = True
+    if player.hit_points < _HP_RESTORE_CAP:
+        player.hit_points = min(player.hit_points + 2, _HP_RESTORE_CAP)
+        player.unsaved_changes = True
+
+    # Save message — shown before _player_quit() writes to disk
+    await ctx.send(
+        "SPUR says hold whilst your adventure "
+        "is written in the BOOK of SPUR...."
+    )
+
+    # Broadcast to room before disconnecting
+    await ctx.send_room(f'{player.name} falls asleep.', exclude_self=True)
+
+    await ctx.send('It is written!')
+
+
 class QuitCommand(Command):
     name    = 'quit'
     aliases = ['q', 'exit', 'bye']
@@ -53,44 +101,6 @@ class QuitCommand(Command):
             await ctx.send('(Returning to the game.)')
             return CommandResult.ok()
 
-        # Award bonus silver for experience earned this session
-        # TODO: track session experience separately (ep); for now use total experience
-        exp = getattr(player, 'experience', 0)
-        if exp > 0:
-            bonus = random.randint(0, exp) // 3
-            if bonus > 0:
-                await ctx.send(f'SPUR awards you {bonus:,} silver for your experience.')
-                # TODO: call player.adjust_silver_relative() once that method exists
-                current = player.get_silver(PlayerMoneyTypes.IN_HAND)
-                player.set_silver_absolute(PlayerMoneyTypes.IN_HAND, current + bonus)
-                player.unsaved_changes = True
-
-        # Party member farewells (SPUR.SUB.S "quit"/"al.quote", skip only --
-        # see ally_events/farewell.py for the god/goddess/mortal quote tiers).
-        from ally_events.farewell import farewell_lines
-        for line in farewell_lines(player):
-            await ctx.send(line)
-
-        # Stat restoration (+2 each if below cap) — original SPUR: only if not in combat (cr=0)
-        # TODO: check combat state (cr flag) once combat is wired up
-        for stat, cap in _STAT_RESTORE.items():
-            current_val = player.stats.get(stat, 0)
-            if current_val < cap:
-                player.stats[stat] = min(current_val + 2, cap)
-                player.unsaved_changes = True
-        if player.hit_points < _HP_RESTORE_CAP:
-            player.hit_points = min(player.hit_points + 2, _HP_RESTORE_CAP)
-            player.unsaved_changes = True
-
-        # Save message — shown before _player_quit() writes to disk
-        await ctx.send(
-            "SPUR says hold whilst your adventure "
-            "is written in the BOOK of SPUR...."
-        )
-
-        # Broadcast to room before disconnecting
-        await ctx.send_room(f'{player.name} falls asleep.', exclude_self=True)
-
-        await ctx.send('It is written!')
+        await sign_off(ctx)
 
         return CommandResult(success=True, data={'quit': True})
