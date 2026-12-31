@@ -11,6 +11,7 @@
           "on": {
             "up": {
               "fly_past": true,
+              "unless": { "rope": "tied" },
               "chance": 10,
               "say": "A plank cracks under your foot, but it holds.",
               "others": "A plank cracks under {name}'s foot, but it holds.",
@@ -24,6 +25,7 @@
           "on": {
             "up": {
               "fly_past": true,
+              "unless": { "rope": "tied" },
               "chance": 33,
               "say": "The plank snaps, and you tumble to the ground!",
               "others": "A plank snaps, and {name} tumbles to the ground!",
@@ -40,12 +42,46 @@
           "on": {
             "up": {
               "fly_past": true,
+              "unless": { "rope": "tied" },
               "say": "The first plank is well out of your reach.",
               "others": "{name} jumps for the first plank, but can't reach it.",
               "stop": true
             }
           },
           "mend": { "hours": 24, "become": "sound" }
+        }
+      }
+    },
+    {
+      "name": "rope",
+      "states": {
+        "none": {
+          "do": {
+            "shoot rope up": {
+              "say": "Your arrow thuds into a high branch, and the rope uncoils down the trunk.",
+              "others": "{name} shoots an arrow into the oak, and a rope uncoils down the trunk.",
+              "become": "tied"
+            }
+          }
+        },
+        "tied": {
+          "room": "A rope hangs down the trunk.",
+          "look": "The rope is tied to a high branch, and it looks strong enough to climb.",
+          "on": {
+            "up": {
+              "fly_past": true,
+              "say": "You climb the rope.",
+              "others": "{name} climbs the rope."
+            }
+          },
+          "do": {
+            "get rope": {
+              "say": "You shake the rope loose and coil it up.",
+              "others": "{name} shakes the rope loose and coils it up.",
+              "become": "none"
+            }
+          },
+          "mend": { "hours": 24, "become": "none" }
         }
       }
     }
@@ -68,9 +104,43 @@
           "on": {
             "down": {
               "fly_past": true,
+              "unless": { "rope": "tied" },
               "say": "You climb down as far as you can, then drop the last stretch and land hard.",
               "others": "{name} climbs down as far as the planks go, then drops out of sight.",
               "damage": [1, 6]
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "rope",
+      "same_as": "5/rope",
+      "states": {
+        "none": {
+          "do": {
+            "tie rope": {
+              "say": "You tie the rope to a sturdy branch and drop the end to the forest floor.",
+              "others": "{name} ties a rope to a sturdy branch and drops the end to the forest floor.",
+              "become": "tied"
+            }
+          }
+        },
+        "tied": {
+          "room": "A rope tied to a branch hangs all the way to the forest floor.",
+          "look": "It's tied to a sturdy branch, and it looks strong enough to climb.",
+          "on": {
+            "down": {
+              "fly_past": true,
+              "say": "You climb down the rope.",
+              "others": "{name} climbs down the rope."
+            }
+          },
+          "do": {
+            "get rope": {
+              "say": "You untie the rope, pull it up and coil it.",
+              "others": "{name} unties the rope, pulls it up and coils it.",
+              "become": "none"
             }
           }
         }

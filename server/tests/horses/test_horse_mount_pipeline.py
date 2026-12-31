@@ -466,7 +466,7 @@ class TestTrainHorse(unittest.IsolatedAsyncioTestCase):
         ctx.set_answers(['Y'])
         await _train_horse(ctx)
         self.assertNotIn(AllyFlags.ELITE, mount.flags)
-        self.assertIn('not have enough gold', ctx.sent())
+        self.assertIn('not have enough silver', ctx.sent())
 
 
 class TestTips(unittest.IsolatedAsyncioTestCase):

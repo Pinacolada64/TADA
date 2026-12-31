@@ -47,6 +47,8 @@ def look_text(ctx, target: str) -> str | None:
     for obj in _objects_in(ctx.server, level, room_no):
         if wanted == obj.name or wanted in obj.words:
             state = _state_of(obj)
+            if not state.get('look') and not state.get('room'):
+                continue   # not here at the moment, like a rope nobody has tied
             return state.get('look') or state.get('room') or 'You see nothing special.'
     return None
 
@@ -102,6 +104,32 @@ async def _happens_to_climber(ctx, rule: dict, climber) -> None:
             await ctx.send(f'({climber.name} loses {_points(lost)}.)')
 
 
+def _skipped(ctx, level: int, room_no: int, rule: dict) -> bool:
+    """True if the rule's "unless" is so: {"rope": "tied"} means a rope
+    hangs in this room, and nobody needs the planks."""
+    unless = rule.get('unless') or {}
+    return any(unless.get(obj.name) == current_state(obj)
+               for obj in _objects_in(ctx.server, level, room_no))
+
+
+def find_action(ctx, action: str):
+    """(object, its rule) for something a player can do here right now, such
+    as "tie rope" -- a key in the "do" block of the state an object is in.
+    None if there's no such thing here."""
+    level = int(getattr(ctx.player, 'map_level', 1) or 1)
+    room_no = int(getattr(ctx.client, 'room', 0) or 0)
+    for obj in _objects_in(ctx.server, level, room_no):
+        rule = (_state_of(obj).get('do') or {}).get(action)
+        if rule:
+            return obj, rule
+    return None
+
+
+async def happened(ctx, rule: dict) -> None:
+    """Tell the player and the room about an action that worked."""
+    await _happens_to_player(ctx, rule)
+
+
 async def before_move(ctx, direction: str, *, level: int, room_no: int) -> bool:
     """Apply the rules for leaving this way. False means the player stays.
 
@@ -116,7 +144,7 @@ async def before_move(ctx, direction: str, *, level: int, room_no: int) -> bool:
     flight = flight_of(ctx)
     for obj in _objects_in(ctx.server, level, room_no):
         rule = (_state_of(obj).get('on') or {}).get(way)
-        if not rule:
+        if not rule or _skipped(ctx, level, room_no, rule):
             continue
         flying_past = flight is not None and bool(rule.get('fly_past'))
         if flying_past and not flight.climbers:

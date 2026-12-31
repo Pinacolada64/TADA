@@ -61,6 +61,7 @@ Two days later, it's back.
 | --- | --- |
 | `room` | The line shown in the room's description |
 | `look` | What `LOOK` and `EXAMINE` say. Left out, they show the `room` line |
+| `do` | What players can do to it. See below |
 | `on` | What happens when a player leaves `north`, `east`, `south`, `west`, `up` or `down` |
 | `mend` | `hours` until the object changes by itself, and the state it will `become` |
 
@@ -74,7 +75,22 @@ Two days later, it's back.
 | `damage` | Hit points lost, as `[lowest, highest]`. It never takes the last one |
 | `stop` | `true` keeps the player where they are |
 | `become` | The object's new state |
+| `unless` | Skips the rule while another object in the room is in a certain state. `{ "rope": "tied" }` means nobody needs the planks while a rope hangs there |
 | `fly_past` | `true` if a Pixie who types `FLY UP` misses all this. If the Pixie leads others who can't fly, it happens to one of them instead. Left out, flying makes no difference, as with a locked door |
+
+## Things players can do
+
+`do` lists what a player can do while the object is in that state. Each one
+has the same `say`, `others` and `become` as a rule under `on`.
+
+| Action | Who can do it |
+| --- | --- |
+| `shoot rope up`, or any other direction | An Archer with a rope, a readied bow and a loaded arrow |
+| `tie rope` | Anyone with a rope |
+| `get rope` | The player who put the rope there |
+
+A state with no `room` and no `look` can't be seen. That's how the oak's
+rope starts out: its first state, `none`, only says where a rope could go.
 
 ## One object, two rooms
 

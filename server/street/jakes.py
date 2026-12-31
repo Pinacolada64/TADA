@@ -9,11 +9,11 @@ SPUR notes:
     (mirrors shoppe/main.py's _general_store).
   - Lasso (#168), Saddle (#169), Horse Armor (#163) already exist in
     objects.json (SPUR's skip branch numbers the first two #161/#162, but
-    those are the Scrolls of the House and Return here), priced at SPUR's raw value x100 gold (mirrors
+    those are the Scrolls of the House and Return here), priced at SPUR's raw value x100 silver (mirrors
     shoppe/ollys.py's item-purchase pattern).
   - Saddle/Horse Armor are not "worn" here at the shop -- USE them on a
     mount ally afterwards (commands/use.py, SPUR.USE.S eq.horse).
-  - Train Horse: 2,000 gold. Requires an owned MOUNT ally that is already
+  - Train Horse: 2,000 silver. Requires an owned MOUNT ally that is already
     SADDLED and ARMORED; applies AllyFlags.ELITE ("!" sigil -- SPUR reuses
     the same "trained" flag allies get from Discipline training).
   - Train Horse's flavor text and the Tips menu option both print
@@ -72,6 +72,7 @@ _APPLES_RATION_NUM      = 78   # "APPLES" (rations.json)
 _LASSO_ITEM_NUM       = 168
 _SADDLE_ITEM_NUM      = 169
 _HORSE_ARMOR_ITEM_NUM = 163
+_ROPE_ITEM_NUM        = 170   # New in TADA, see scenery/rope.py
 
 _TRAIN_COST = 2000
 
@@ -135,12 +136,12 @@ async def _buy_ration(ctx: GameContext, ration_num: int) -> None:
     price = chosen['price']
     silver = player.get_silver(PlayerMoneyTypes.IN_HAND)
     if silver < price:
-        await ctx.send('You do not have enough gold.')
+        await ctx.send('You do not have enough silver.')
         return
 
     raw = await ctx.prompt(
         'Confirm (Y/N)',
-        preamble_lines=[f"You choose {chosen['name']} for {price} gold? (Y/N)"])
+        preamble_lines=[f"You choose {chosen['name']} for {price} silver? (Y/N)"])
     if not raw or raw.strip().upper() != 'Y':
         return
 
@@ -171,12 +172,12 @@ async def _buy_item(ctx: GameContext, item_num: int) -> None:
     name  = chosen['name']
     silver = player.get_silver(PlayerMoneyTypes.IN_HAND)
     if silver < price:
-        await ctx.send('You do not have enough gold.')
+        await ctx.send('You do not have enough silver.')
         return
 
     raw = await ctx.prompt(
         'Confirm (Y/N)',
-        preamble_lines=[f'You choose {name} for {price} gold? (Y/N)'])
+        preamble_lines=[f'You choose {name} for {price} silver? (Y/N)'])
     if not raw or raw.strip().upper() != 'Y':
         return
 
@@ -213,11 +214,11 @@ async def _train_horse(ctx: GameContext) -> None:
 
     raw = await ctx.prompt(
         'Confirm (Y/N)',
-        preamble_lines=[f'Ye want me to train yer horse for {_TRAIN_COST} gold? (Y/N)'])
+        preamble_lines=[f'Ye want me to train yer horse for {_TRAIN_COST} silver? (Y/N)'])
     if not raw or raw.strip().upper() != 'Y':
         return
     if not player.subtract_silver(PlayerMoneyTypes.IN_HAND, _TRAIN_COST):
-        await ctx.send('Ye do not have enough gold.')
+        await ctx.send('Ye do not have enough silver.')
         return
 
     player.unsaved_changes = True
@@ -266,6 +267,7 @@ _MENU = [
     ('11', lambda ctx: _buy_item(ctx, _HORSE_ARMOR_ITEM_NUM)),
     ('12', _train_horse),
     ('13', _tips),
+    ('14', lambda ctx: _buy_item(ctx, _ROPE_ITEM_NUM)),
 ]
 
 
@@ -298,7 +300,7 @@ async def _stable_session(ctx: GameContext) -> None:
             ' 4) Bale of Hay     11) Horse Armor',
             ' 5) Carrots         12) Train Horse',
             ' 6) Salt Lick       13) Tips',
-            ' 7) Bucket of Water',
+            ' 7) Bucket of Water 14) Rope',
             '',
         ])
         raw = await ctx.prompt(f'{_NPC}: "->"')

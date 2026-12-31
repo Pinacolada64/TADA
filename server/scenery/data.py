@@ -19,9 +19,13 @@ _SCENERY_DIR = Path(__file__).parent
 # Directions a rule can use. Room.get_exit() takes the same words.
 DIRECTIONS = ('north', 'east', 'south', 'west', 'up', 'down')
 
+# What a "do" block can offer. The commands behind them are in rope.py.
+ACTIONS = {'tie rope', 'get rope', *(f'shoot rope {way}' for way in DIRECTIONS)}
+
 _OBJECT_KEYS = {'name', 'words', 'replaces', 'same_as', 'states'}
-_STATE_KEYS = {'room', 'look', 'on', 'mend'}
-_RULE_KEYS = {'chance', 'say', 'others', 'damage', 'stop', 'become', 'fly_past'}
+_STATE_KEYS = {'room', 'look', 'on', 'do', 'mend'}
+_RULE_KEYS = {'chance', 'say', 'others', 'damage', 'stop', 'become', 'fly_past', 'unless'}
+_ACTION_KEYS = {'say', 'others', 'become'}
 _MEND_KEYS = {'hours', 'become'}
 
 
@@ -77,6 +81,10 @@ def _check_rule(what: str, rule: dict, state_names) -> None:
     for key in ('stop', 'fly_past'):
         if not isinstance(rule.get(key, False), bool):
             raise SceneryError(f'{what}: "{key}" must be true or false')
+    unless = rule.get('unless', {})
+    if (not isinstance(unless, dict)
+            or not all(isinstance(state, str) for state in unless.values())):
+        raise SceneryError(f'{what}: "unless" must be like {{"rope": "tied"}}')
     if 'become' in rule and rule['become'] not in state_names:
         raise SceneryError(f'{what}: there is no state "{rule["become"]}"')
     if 'others' in rule:
@@ -84,6 +92,13 @@ def _check_rule(what: str, rule: dict, state_names) -> None:
             rule['others'].format(name='Rulan')
         except (AttributeError, KeyError, IndexError, ValueError):
             raise SceneryError(f'{what}: "others" can only use {{name}}') from None
+
+
+def _check_action(what: str, action: dict, state_names) -> None:
+    _check_keys(what, action, _ACTION_KEYS)
+    _check_rule(what, action, state_names)
+    if 'become' not in action:
+        raise SceneryError(f'{what} needs a "become" state')
 
 
 def _check_states(what: str, states: dict, state_names, room) -> None:
@@ -99,6 +114,11 @@ def _check_states(what: str, states: dict, state_names, room) -> None:
             if not room.get_exit(direction):
                 raise SceneryError(f'{where}: room #{room.number} has no exit {direction}')
             _check_rule(f'{where}, "{direction}"', rule, state_names)
+        for action, rule in (state.get('do') or {}).items():
+            if action not in ACTIONS:
+                raise SceneryError(f'{where}: players can\'t "{action}". They can: '
+                                   f'{", ".join(sorted(ACTIONS))}')
+            _check_action(f'{where}, "{action}"', rule, state_names)
         mend = state.get('mend')
         if mend is not None:
             _check_keys(f'{where}, "mend"', mend, _MEND_KEYS)
@@ -152,6 +172,19 @@ def _build(level: int, room, raw: dict, owners: dict[str, SceneryObject]) -> Sce
                          mends=mends)
 
 
+def _check_unless(objects: list[SceneryObject], all_states: dict[str, dict]) -> None:
+    """Every "unless" in one room has to name an object there, and one of
+    its states. *all_states* holds each owner's states, by its key."""
+    here = {obj.name: all_states[obj.key] for obj in objects}
+    for obj in objects:
+        for state in obj.states.values():
+            for rule in (state.get('on') or {}).values():
+                for name, wanted in (rule.get('unless') or {}).items():
+                    if wanted not in here.get(name, ()):
+                        raise SceneryError(f'"{obj.name}": "unless" says "{name}": "{wanted}", '
+                                           "but there's no such object or state here")
+
+
 def load_level(level: int, rooms: dict, raw_rooms: dict, problems: list[str] | None = None,
                ) -> dict[tuple[int, int], list[SceneryObject]]:
     """Build one level's scenery from its parsed JSON.
@@ -188,6 +221,13 @@ def load_level(level: int, rooms: dict, raw_rooms: dict, problems: list[str] | N
                     report(room_no, error)
                 except Exception as error:   # a shape the checks didn't expect
                     report(room_no, f'could not be read ({error})')
+    all_states = {obj.key: obj.states for obj in owners.values()}
+    for (_, room_no), objects in list(found.items()):
+        try:
+            _check_unless(objects, all_states)
+        except SceneryError as error:
+            report(room_no, error)
+            del found[(level, room_no)]
     return found
 
 
