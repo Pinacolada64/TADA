@@ -72,10 +72,10 @@ def test_rest_saves_disconnects_and_is_once_a_day(tmp_path):
             return '\n'.join(text), closed
 
         result['first'] = await visit(
-            ('d', 'Shoppe'), ('inn', 'R/B'), ('r', 'Y/N'), ('y', None))
+            ('d', 'Shoppe'), ('inn', 'Inn'), ('r', 'Y/N'), ('y', None))
         result['saved'] = json.loads(save_file.read_text())
         result['second'] = await visit(
-            ('d', 'Shoppe'), ('inn', 'R/B'), ('r', 'Shoppe'))
+            ('d', 'Shoppe'), ('inn', 'Inn'), ('r', 'Inn'))
 
         server_task.cancel()
         try:

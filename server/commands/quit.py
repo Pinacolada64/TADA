@@ -60,6 +60,7 @@ async def sign_off(ctx) -> None:
 
     # Broadcast to room before disconnecting
     await ctx.send_room(f'{player.name} falls asleep.', exclude_self=True)
+    ctx.signed_off = True       # so presence.leave_area() doesn't also have them walk out
 
     await ctx.send('It is written!')
 

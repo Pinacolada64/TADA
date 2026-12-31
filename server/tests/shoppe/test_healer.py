@@ -6,6 +6,7 @@ reached from the Merchant Shoppe via the free-text HEALER command word.
 from __future__ import annotations
 
 import unittest
+from types import SimpleNamespace
 from unittest.mock import patch
 
 from base_classes import PlayerMoneyTypes, PlayerRace
@@ -18,6 +19,8 @@ class _FakeCtx:
         self._q = list(responses)
         self.sent: list = []
         self.player = player
+        self.client = SimpleNamespace(room=1, ctx=self)
+        self.server = SimpleNamespace(clients={1: self.client})
 
     async def send(self, *args):
         for a in args:
@@ -115,7 +118,6 @@ class TestShoppeDispatch(unittest.IsolatedAsyncioTestCase):
         from shoppe.main import _shoppe_session, _show_menu
         player = _player()
         ctx = _FakeCtx(['healer', 'y', 'q'], player)
-        ctx.server = None
         with patch('shoppe.main.others_present', return_value=[]):
             await _show_menu(ctx)
             await _shoppe_session(ctx, player)

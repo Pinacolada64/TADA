@@ -23,11 +23,14 @@ Differences from the original, all deliberate:
 - Strength already above 25 is left alone rather than lowered.
 - The innkeeper says beforehand that resting ends the session, and asks.
 - Costs are in silver, not gold.
+- You stay until you choose to leave, instead of after one answer, so
+  players can meet here and talk (presence.visit_area/prompt_in_area).
 """
 import logging
 import random
 
 from network_context import GameContext
+from presence import prompt_in_area, visit_area
 
 log = logging.getLogger(__name__)
 
@@ -81,7 +84,8 @@ async def _rest(ctx: GameContext) -> bool:
         '',
         '(You will sleep until you next log in: resting ends your session.)',
     ])
-    raw = await ctx.prompt('Y/N', preamble_lines=['Take the room? Y/N'])
+    raw = await prompt_in_area(ctx, 'Y/N', answers={'y', 'yes', 'n', 'no'},
+                               preamble_lines=['Take the room? Y/N'])
     if raw is None or raw.strip().upper() not in ('Y', 'YES'):
         return False
 
@@ -106,20 +110,35 @@ async def _rest(ctx: GameContext) -> bool:
 
 async def main(ctx: GameContext) -> None:
     """Rest for the night, or buy food and drink. (SPUR.INNS.S inn)"""
-    from shoppe.main import _general_store
-
     await ctx.send([
         '',
         'The Innkeeper greets you:',
         '"Hail and well met, mighty adventurer! Art Thou here for [R]est or to '
         '[B]uy food and drink for your journey?"',
     ])
-    raw = await ctx.prompt(
-        'R/B',
-        preamble_lines=[f'[R]est, [B]uy, or {ctx.player.return_key} to leave'])
-    choice = (raw or '').strip().upper()[:1]
-    if choice == 'B':
-        await ctx.send('The Innkeeper leads you to his stores.')
-        await _general_store(ctx)
-    elif choice == 'R':
-        await _rest(ctx)
+    async with visit_area(ctx, 'Inn'):
+        await _inn_session(ctx)
+
+
+async def _inn_session(ctx: GameContext) -> None:
+    """Inner inn loop, called after presence is established."""
+    from shoppe.main import _general_store
+
+    while True:
+        raw = await prompt_in_area(
+            ctx, 'Inn',
+            answers={'r', 'rest', 'b', 'buy', 'q', 'x', ''},
+            preamble_lines=[f'[R]est, [B]uy, or {ctx.player.return_key} to leave'])
+        if raw is None:
+            return
+        choice = raw.strip().lower()
+        if choice in ('', 'q', 'x'):
+            return
+        if choice in ('b', 'buy'):
+            await ctx.send('The Innkeeper leads you to his stores.')
+            await _general_store(ctx)
+        elif choice in ('r', 'rest'):
+            if await _rest(ctx):
+                return
+        else:
+            await ctx.send('The Innkeeper looks puzzled.')
