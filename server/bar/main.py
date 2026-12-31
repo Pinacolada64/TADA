@@ -216,22 +216,26 @@ def food_menu(p: 'Player', foodstuffs: list[dict]) -> list[Rations]:
 _DIRECTION_NAMES = {'n': 'north', 's': 'south', 'e': 'east', 'w': 'west'}
 
 
-async def enter_bar(ctx: GameContext) -> None:
-    """Run the Wall Bar & Grill interaction loop for the given ctx."""
+async def enter_bar(ctx: GameContext, *, through_floor: bool = False) -> None:
+    """Run the Wall Bar & Grill interaction loop for the given ctx.
+
+    *through_floor*: they came up through the trap door from the chasm
+    (commands/movement.py), which has already told everyone about it."""
     player  = ctx.player
     bar     = Bar()
     bar_map = _pick_map(ctx)
     obstacles = {ch for line in bar_map for ch in line if ch not in (' ', 'X')}
 
-    await ctx.send([
-        'You stand in the doorway of a smoky bar.  A faded sign hanging on '
-        'the wall above you reads: "WALL BAR AND GRILL."',
-        "",
-    ])
-    await ctx.send_room(
-        f'{player.name} wanders into the Wall Bar & Grill.',
-        exclude_self=True,
-    )
+    if not through_floor:
+        await ctx.send([
+            'You stand in the doorway of a smoky bar.  A faded sign hanging on '
+            'the wall above you reads: "WALL BAR AND GRILL."',
+            "",
+        ])
+        await ctx.send_room(
+            f'{player.name} wanders into the Wall Bar & Grill.',
+            exclude_self=True,
+        )
 
     await enter_area(ctx, 'Bar')
     try:

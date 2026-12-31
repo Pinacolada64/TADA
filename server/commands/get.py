@@ -403,6 +403,11 @@ class GetCommand(Command):
         player    = ctx.player
         inventory = getattr(player, 'inventory', None)
 
+        from light import too_dark
+        if too_dark(ctx):
+            await ctx.send("It's too dark to find anything.")
+            return CommandResult.ok()
+
         available = _room_available_items(ctx)
 
         if args:
@@ -414,6 +419,12 @@ class GetCommand(Command):
             if not matches and target in ('rope', 'the rope'):
                 from scenery.rope import take_rope
                 if await take_rope(ctx):
+                    return CommandResult.ok()
+
+            # Something that's part of the scenery (scenery/take.py)
+            if not matches:
+                from scenery.take import take
+                if await take(ctx, target):
                     return CommandResult.ok()
 
             # No item matched — check for a monster or other player by that name

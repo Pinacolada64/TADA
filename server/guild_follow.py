@@ -401,6 +401,8 @@ async def show_followers(ctx, group: MovingGroup, direction: str) -> None:
             else:
                 await fctx.send(f'You follow {ctx.player.name} {way}.')
             await ctx.server._show_room(fctx)
+            from light import burn
+            await burn(fctx)
         except Exception:
             log.exception('guild_follow: failed to show room to %s', fctx.player.name)
 

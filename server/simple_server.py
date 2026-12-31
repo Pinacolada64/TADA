@@ -878,6 +878,8 @@ class Server:
                               getattr(ctx.player, 'hit_points', '?'),
                               getattr(ctx.player, 'food', '?'),
                               getattr(ctx.player, 'drink', '?'))
+                from light import burn
+                await burn(ctx)
                 if getattr(ctx.player, 'hit_points', 1) <= 0:
                     logging.debug('death triggered')
                     await self._player_dies(ctx)
@@ -963,6 +965,24 @@ class Server:
         head, monster_and_seen, tail = self._describe_room_parts(client)
         return head + monster_and_seen + tail
 
+    def _describe_dark_room(self, client, room, lines: list[str]):
+        """_describe_room_parts() for a player without a light (light.py):
+        what they can feel and hear, and the ways out."""
+        import scenery
+        from room_notices import location_of
+        ctx  = client.ctx
+        here = location_of(client)
+        level, room_no = int(ctx.player.map_level or 1), int(client.room)
+        feel = scenery.describe_dark(self, level, room_no)
+        lines += ['', f"It's pitch black. {feel}".strip()]
+        tail = []
+        if any(c is not client and location_of(c) == here for c in self.clients.values()):
+            tail += ['', 'You hear someone breathing nearby.']
+        exits_str = room.exits_txt(ctx)
+        if exits_str:
+            tail += ['', f'Ye may travel {exits_str}.']
+        return lines, [], tail
+
     def _describe_room_parts(self, client) -> tuple[list[str], list[str], list[str]]:
         """Same content as _describe_room(), split into (head, monster_and_seen,
         tail) so _show_room_then_encounter() can print the monster/"you see
@@ -988,6 +1008,10 @@ class Server:
 
         debug_room_no = f'  [[{room_no}]]' if getattr(player, 'is_debug', False) else ''
         lines.append(f"{clean_name}{f'  {sigil}' if sigil else ''}{debug_room_no}")
+
+        from light import can_see
+        if not can_see(self, client, room):
+            return self._describe_dark_room(client, room, lines)
 
         if getattr(room, 'desc', None):
             # Objects that change (scenery/) have their own line in here.

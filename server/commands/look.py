@@ -78,6 +78,18 @@ class LookCommand(Command):
                 await self._describe_ally(ctx, ally)
                 return CommandResult.ok()
 
+        # In the dark, only what they're carrying (light.py).
+        from light import too_dark
+        if too_dark(ctx):
+            inv = getattr(ctx.player, 'inventory', None)
+            for entry in inv.entries() if inv is not None else []:
+                iname = (getattr(entry.item, 'name', '') or '').strip()
+                if target in iname.lower():
+                    await self._describe_item(ctx, iname, entry.item)
+                    return CommandResult.ok()
+            await ctx.send("It's too dark to see that.")
+            return CommandResult.ok()
+
         # A monster mid-fight in this room (checked first so a live
         # CombatSession's own per-fight copy -- e.g. after damage/flag
         # changes -- wins over the static room.monster template below).
