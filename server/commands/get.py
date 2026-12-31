@@ -319,7 +319,7 @@ def _room_available_items(ctx: GameContext) -> list[tuple]:
                 pass
         entry = InventoryEntry(item=item)
 
-        def _record(iid=item_id, p=player, is_ration=(attr == 'food')):
+        def _record(iid=item_id, p=player, is_ration=(attr == 'food'), item_name=name):
             # GuestPlayer has no record_ration_pickup/record_item_pickup
             # (those anti-hoarding history ring buffers are Player-only,
             # see player.py) -- a guest picking up an item shouldn't blow
@@ -331,8 +331,8 @@ def _room_available_items(ctx: GameContext) -> list[tuple]:
             else:
                 p.record_item_pickup(iid)
             logging.debug(
-                "%s: recorded %i (id=%s) in %s history",
-                p.name, iid, 'ration' if is_ration else 'item',
+                "%s: recorded %s (id=%s) in %s history",
+                p.name, item_name, iid, 'ration' if is_ration else 'item',
             )
 
         available.append((name, entry, _record))
