@@ -223,15 +223,21 @@ def build_pdf(entries, out_path: Path, *, doc_title="TADA Command & Concept Help
             # format_help()'s first couple of lines are the name/category
             # header and a rule -- already rendered above, so skip through
             # the rule line to avoid duplicating them. (Editor entries
-            # have no such header.)
+            # have no such header.) The one-line summary sits between the
+            # two, and isn't shown anywhere else, so keep that.
             if e.get("has_header", True):
-                text_lines, started = [], False
-                for ln in e["lines"]:
+                text_lines, summary, started = [], [], False
+                for ln in e["lines"][1:]:
                     if not started:
                         if ln.strip() == "" or set(ln.strip()) <= {"-"}:
                             started = True
+                        else:
+                            summary.append(ln)
                         continue
                     text_lines.append(ln)
+                if summary and text_lines and text_lines[0].strip():
+                    summary.append("")
+                text_lines = summary + text_lines
                 if not text_lines:
                     text_lines = e["lines"]
             else:
