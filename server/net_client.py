@@ -74,7 +74,7 @@ class Client:
     def set_password(self, password: None):
         """Set the current password."""
         self.password = password
-        logger.debug(f"Password set to: {password}")
+        logger.debug("Password set")
 
     def connect(self, host, port, server_id, server_key, protocol_version, translation: "Translation"):
         """Start the client and connect to the server.

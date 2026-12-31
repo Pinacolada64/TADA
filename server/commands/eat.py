@@ -5,7 +5,8 @@ from commands.base_command import Command, CommandResult, Mode
 from commands.help import Help, HelpCategory
 from flags import PlayerFlags
 from network_context import GameContext
-from survival import apply_disease, cure_disease, ration_restore, restore_food
+from survival import (apply_disease, cure_disease, food_would_strengthen, ration_restore,
+                      restore_food, strength_from_food)
 
 
 def _food_entries(player):
@@ -21,7 +22,7 @@ class EatCommand(Command):
     modes   = {Mode.GAME}
 
     help = Help(
-        summary  = 'Eat a food item from your inventory.',
+        summary  = 'Eat to satisfy your hunger and get some Strength back.',
         category = HelpCategory.GENERAL,
         usage    = [
             ('eat',         'List carried food and choose one'),
@@ -41,7 +42,8 @@ class EatCommand(Command):
         from config import config
         food_max = config.survival_max
         food_now = getattr(player, 'food', food_max)
-        if food_now >= food_max:
+        # Weakness is reason enough to eat, even on a full stomach.
+        if food_now >= food_max and not food_would_strengthen(player):
             await ctx.send("You're not hungry.")
             return CommandResult.ok()
 
@@ -94,7 +96,8 @@ class EatCommand(Command):
                 await ctx.send([f'You eat the {name}.', 'Yuck! You picked up a disease from the thing!'])
             else:
                 restore_food(player, random.randint(2, 6))
-                await ctx.send(f'You eat the {name}.  (Tastes like chicken.)')
+                await ctx.send([f'You eat the {name}.  (Tastes like chicken.)',
+                                *strength_from_food(player, ration_restore(item))])
             return CommandResult.ok()
 
         # OLD HAMBURGER — causes disease (SPUR.SUB.S old subroutine).
@@ -116,9 +119,8 @@ class EatCommand(Command):
         restore_food(player, amount)
         new_food = getattr(player, 'food', food_max)
 
-        if new_food >= 15:
-            await ctx.send([f'You eat the {name}.', 'Your appetite is satisfied.'])
-        else:
-            await ctx.send([f'You eat the {name}.', 'Your hunger lessens.'])
+        satisfied = ('Your appetite is satisfied.' if new_food >= 15
+                     else 'Your hunger lessens.')
+        await ctx.send([f'You eat the {name}.', *strength_from_food(player, gs), satisfied])
 
         return CommandResult.ok()

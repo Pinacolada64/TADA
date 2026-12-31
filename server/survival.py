@@ -139,6 +139,45 @@ def restore_drink(player, amount: int) -> None:
     player.unsaved_changes = True
 
 
+def strength_limit(player) -> int:
+    """How much Strength food can bring back (SPUR.SUB.S eat: `zz=18:if pr=2
+    zz=22`, pr=2 being an Ogre)."""
+    from base_classes import PlayerRace
+    return 22 if getattr(player, 'char_race', None) == PlayerRace.OGRE else 18
+
+
+def food_would_strengthen(player) -> bool:
+    """Is *player* weak enough for a meal to give back some Strength?"""
+    from base_classes import PlayerStat
+    stats = getattr(player, 'stats', None)
+    return bool(stats) and int(stats.get(PlayerStat.STR, 0) or 0) < strength_limit(player)
+
+
+def strength_from_food(player, quality: int) -> list[str]:
+    """A meal gives back some Strength, up to strength_limit(); returns the
+    line(s) to show, if any.
+
+    SPUR.SUB.S eat: `a=random(gs*100):a=a/100+1:a=a mod 8:if ps<zz then
+    ps=ps+a:print "(Some strength returns..)":if pc=2 print "(Druid; heals
+    even more!)":ps=ps+2`. *quality* is SPUR's gs (ration_restore()). SPUR's
+    own roll can come to 0 while still printing the message, and can go past
+    the limit; here it's always at least 1, and stops at the limit.
+    """
+    from base_classes import PlayerClass, PlayerStat
+    if not food_would_strengthen(player):
+        return []
+    stats, limit = player.stats, strength_limit(player)
+    now  = int(stats.get(PlayerStat.STR, 0) or 0)
+    gain = max(1, random.randint(1, max(1, quality)) % 8)
+    msgs = ['(Some strength returns.)']
+    if getattr(player, 'char_class', None) == PlayerClass.DRUID:
+        gain += 2
+        msgs.append('(Druid: you heal even more!)')
+    stats[PlayerStat.STR] = min(limit, now + gain)
+    player.unsaved_changes = True
+    return msgs
+
+
 def ration_restore(item) -> int:
     """Return how many points a ration item restores (1-9).
 

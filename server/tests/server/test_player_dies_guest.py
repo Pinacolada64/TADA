@@ -28,6 +28,7 @@ def _ctx(player) -> MagicMock:
     ctx.client = MagicMock()
     ctx.client.room = 5
     ctx.send = AsyncMock()
+    ctx.prompt = AsyncMock(return_value='')
     return ctx
 
 
@@ -59,6 +60,38 @@ class TestPlayerDiesGuest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(player.hit_points, 10)
         self.assertEqual(player.map_room, 1)
         self.assertTrue(player.unsaved_changes)
+
+    async def test_always_wakes_on_level_1(self):
+        player = Player(name='Rulan')
+        player.hit_points, player.map_level = 0, 4
+        ctx = _ctx(player)
+
+        await self.server._player_dies(ctx)
+
+        self.assertEqual((player.map_level, player.map_room), (1, 1))
+        self.assertEqual((ctx.client.map_level, ctx.client.room), (1, 1))
+
+    async def test_says_what_killed_you_then_waits_for_a_key(self):
+        player = Player(name='Rulan')
+        player.hit_points = 0
+        ctx = _ctx(player)
+        ctx.killed_by = 'the TROLL'
+        order = []
+        ctx.send.side_effect = lambda *a, **kw: order.extend(
+            line for arg in a for line in (arg if isinstance(arg, list) else [arg]))
+
+        def prompt(text, **kw):
+            order.append('<key>')
+            # Nothing is left to lose if they hang up here.
+            self.assertEqual((player.hit_points, player.map_room), (10, 1))
+        ctx.prompt.side_effect = prompt
+
+        await self.server._player_dies(ctx)
+
+        self.assertLess(order.index('You were killed by the TROLL.'), order.index('<key>'))
+        self.assertLess(order.index('<key>'),
+                        order.index('You wake up at the entrance, confused but alive.'))
+        self.assertIsNone(ctx.killed_by)    # not blamed for the next death
 
 
 if __name__ == '__main__':

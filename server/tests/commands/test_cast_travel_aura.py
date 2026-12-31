@@ -360,7 +360,9 @@ class TestWizardGlowInMonsterCombat(unittest.TestCase):
         player.shield = 0
         player.armor = 0
         monster = {'name': 'GOBLIN', 'strength': 5, 'size': 5, 'flags': {}}
-        with patch('combat.resolution.random.randint', return_value=1), \
+        # d10s come up 1; the final "1 to what got through" damage roll, max
+        with patch('combat.resolution.random.randint',
+                   side_effect=lambda low, high: 1 if high == 10 else high), \
              patch('logon_events.birthday.is_birthday_today', return_value=False):
             return monster_attacks(monster, player)
 

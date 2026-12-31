@@ -726,7 +726,8 @@ class Server:
             if not raw.strip():
                 continue
 
-            logging.debug('login input: %r', raw.strip())
+            # First word only: the rest can be a password ('connect <name> <password>').
+            logging.debug('login input: %r', raw.split()[0])
             result = await processor.process_input(raw, ctx=ctx)
 
             if not result.success and result.error == 'unknown_command':
@@ -825,7 +826,11 @@ class Server:
             if not raw.strip():
                 continue
 
-            logging.debug('command: %r hp=%r', raw.strip(), getattr(ctx.player, 'hit_points', '?'))
+            words = raw.split()
+            typed = raw.strip()
+            if words[0].lower() in ('connect', 'con', 'login', 'password', 'passwd'):
+                typed = words[0]    # what follows can be a password: never log it
+            logging.debug('command: %r hp=%r', typed, getattr(ctx.player, 'hit_points', '?'))
             from datetime import datetime
             ctx.client.last_input = datetime.now()
             result = await processor.process_input(raw, ctx=ctx)
@@ -1646,6 +1651,12 @@ class Server:
             '|red|* * * Y O U   H A V E   D I E D * * *|reset|',
             '',
         ])
+        # Set by combat/engine.py's _player_dies(). Every other death
+        # (poison, starvation, a curse...) says so just above.
+        killed_by = getattr(ctx, 'killed_by', None)
+        if isinstance(killed_by, str):
+            await ctx.send(f'You were killed by {killed_by}.')
+        ctx.killed_by = None
 
         # Lose all silver carried in hand (SPUR death penalty).
         try:
@@ -1671,6 +1682,11 @@ class Server:
         # it (room_notices.py).
         from room_notices import notify, who
         await notify(ctx, f"{who(player)}'s body fades away.")
+        # Always level 1: room 1 of any other level isn't the entrance, and
+        # its monsters are too much for somebody with 10 hit points.
+        player.slain_here = None    # see _move()
+        player.map_level  = 1
+        ctx.client.map_level = 1
         player.map_room   = 1
         ctx.client.room   = 1
         await notify(ctx, f'{who(player)} staggers in, confused but alive.')
@@ -1684,6 +1700,11 @@ class Server:
             player.unsaved_changes = True
             from visited_rooms import mark_visited
             mark_visited(player, player.map_level, 1)
+
+        # Stop here, or the new room's description scrolls the death off the
+        # screen: an alpha tester never noticed what hit them. Everything
+        # above is already done, in case they disconnect at this prompt.
+        await ctx.prompt(f'Press {player.return_key}')
 
         await ctx.send('You wake up at the entrance, confused but alive.')
         logging.debug('EXIT (respawned at room 1)')

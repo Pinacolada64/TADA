@@ -758,6 +758,20 @@ No SPUR-source mechanic exists for wager/stakes (gold only changes hands via win
 - **Annex** — visitor area (`SPUR.ANNEX.S`) — see **Annex** section below
 - **Shop** — buy/sell items, ammo, shields (`SPUR.SHOP.S`) — see **Merchant Shoppe** section below
 - **Bulletin board / news log** (`SPUR.MISC2.S`) — see expanded design in **News & Mail** and **Threaded Message Boards** sections below
+- ✅ **REST** (`commands/rest.py`, `SPUR.MAIN.S:351` + `SPUR.MISC6.S:462`) — +4 hit points
+  under 25 + level, +4 Strength and Energy under 15, +2 Constitution under 25. Refused with a
+  live monster in the room. SPUR's 4-minute cost is a move's worth of food and drink here,
+  and its -2 to Strength/Energy over 20 (which are also hunger/thirst there) isn't ported.
+- ✅ **Getting Strength back** — a meal gives 1–7, by the ration's quality, up to 18 (22 for an
+  Ogre), +2 for a Druid (`SPUR.SUB.S:74`, `survival.py` `strength_from_food()`); quitting gives
+  +2 Strength/Energy under 10 and Wisdom/Intelligence under 7 (`SPUR.LOGON.S:528-531`).
+- ✅ **What a blow costs** — damage is re-rolled from 1 to what got past shield and armor, and
+  half of the rest comes off Strength, never the last of it (`SPUR.COMBAT.S:306`,
+  `combat/resolution.py` `monster_attacks()`).
+- ✅ **Rookie grace** (TADA original) — a level 1 player at 10+ hit points can't be killed within
+  one monster turn; they're left with 1 (`combat/engine.py` `_spare_rookie()`).
+- ✅ **Ready to play** (TADA original) — new characters start with their weapon readied, unless it
+  needs ammunition; guests are a fixed Human Fighter (`starting_equipment.py`).
 - ✅ **PRAY** (`commands/pray.py`, `SPUR.MISC2.S`'s `pray`) — beg the Spirit of the
   Dungeons for a top-up when genuinely low on HP, Strength, or Energy. A `random(10)−3`
   roll (−3..6) adjusted by honor (−1 under 800, −1 more under 400; +1 over 1200, +2
