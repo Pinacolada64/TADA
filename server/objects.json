@@ -1104,15 +1104,15 @@
         },
         {
             "number": 161,
-            "name": "lasso",
-            "type": "treasure",
-            "price": 2
+            "name": "Scroll of the House",
+            "type": "book",
+            "price": 1
         },
         {
             "number": 162,
-            "name": "saddle",
-            "type": "treasure",
-            "price": 5
+            "name": "Scroll of Return",
+            "type": "book",
+            "price": 1
         },
         {
             "number": 163,
@@ -1147,6 +1147,18 @@
                 "damage": 1,
                 "used_with": " bow"
             },
+            "price": 5
+        },
+        {
+            "number": 168,
+            "name": "lasso",
+            "type": "treasure",
+            "price": 2
+        },
+        {
+            "number": 169,
+            "name": "saddle",
+            "type": "treasure",
             "price": 5
         }
     ]

@@ -40,6 +40,10 @@ burns.."), regardless of which effect (if any) matched:
     static per-room dict with no equivalent "temporarily passable, gets
     computed live" concept, so there's no clean way to port this without
     a wider movement-system change. See TODO.md.
+  - THE HOUSE / RETURN: teleports the reader to level 7 room 1 / level 1
+    room 35, after the scroll burns (master's SPUR.MISC2.S `drp.itm3`:
+    `if instr("THE HOUSE",n$) cl=7:cr=1`, `if instr("RETURN",n$)
+    cl=1:cr=35`). SPUR's skip branch dropped these two lines.
 
 There just happen to be two separate objects.json entries both named
 "Scroll of Endurance" (#89 price 6, #92 price 5) -- confirmed this is a
@@ -201,6 +205,14 @@ _SCROLL_ENDURANCE_BONUS_RACE = PlayerRace.OGRE  # SPUR: `if pr=2` -- pr=2 is Ogr
 _MAX_WIS_FOR_READING_BONUS   = 25  # SPUR.MISC2.S:316: `if pw<25 pw=pw+1`
 
 
+# Scrolls that teleport: name substring -> (level, room). SPUR.MISC2.S
+# (master) drp.itm3; see module docstring.
+_SCROLL_DESTINATIONS = {
+    'THE HOUSE': (7, 1),
+    'RETURN':    (1, 35),
+}
+
+
 def _grant_reading_wisdom(player, number) -> bool:
     """SPUR.MISC2.S:316's `if pw<25 pw=pw+1:print "(You feel wiser..)"` --
     fires once per book read there, scroll or not (every consumed book
@@ -265,6 +277,9 @@ async def _read_scroll(ctx: GameContext, player, entry) -> None:
             "but fizzles -- this power isn't available yet."
         ])
 
+    elif flavor and any(words in name_upper for words in _SCROLL_DESTINATIONS):
+        await ctx.send(flavor)
+
     await ctx.send('The scroll catches fire and burns..')
     if _grant_reading_wisdom(player, number):
         await ctx.send('(You feel wiser..)')
@@ -273,6 +288,12 @@ async def _read_scroll(ctx: GameContext, player, entry) -> None:
     if inv is not None:
         inv.remove(item)
         player.unsaved_changes = True
+
+    # Last, so the scroll is already gone when the new room is shown.
+    for words, (level, room_no) in _SCROLL_DESTINATIONS.items():
+        if words in name_upper:
+            await ctx.server._teleport_to(ctx, level, room_no)
+            break
 
 
 class ReadCommand(Command):

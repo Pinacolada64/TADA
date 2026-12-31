@@ -287,7 +287,7 @@ class TestEquipMount(unittest.IsolatedAsyncioTestCase):
 
     def _saddle_item(self):
         from items import Item, ItemCategory
-        return Item(id_number=162, name='saddle', category=ItemCategory.ITEM)
+        return Item(id_number=169, name='saddle', category=ItemCategory.ITEM)
 
     def _armor_item(self):
         from items import Item, ItemCategory

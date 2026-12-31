@@ -342,12 +342,10 @@
   "MUMMY'S SCROLL" / "WRAITH'S SCROLL" / "THE HOUSE" / "RETURN" and
   teleports the player to a specific level+room instead of the normal
   room redisplay. objects.json has "Mummy's Scroll" (#91) but no "Wraith's
-  Scroll" counterpart, and whatever items #161/#162 were called "house"/
-  "back.house" for in the original SPUR numbering got reassigned to
-  unrelated items in this port's conversion (lasso/saddle). Not
-  implemented — would need confirming which level/room "Mummy's Scroll"
-  should actually teleport to in this port's map data before porting the
-  mechanic; noted here so it isn't lost.
+  Scroll" counterpart. DONE 12/30/26 for "THE HOUSE" (#161, level 7 room
+  1) and "RETURN" (#162, level 1 room 35); the lasso and saddle that used
+  those numbers are now #168/#169. "Mummy's Scroll" is still not
+  implemented (SPUR: level 2, room 7).
 - Spiff up `SPUR-data/level-1/map_explorer.py` (the standalone offline CLI
   map-JSON viewer -- move/look/minimap over a loaded level, used for
   verifying converted map data, not part of the live game server).

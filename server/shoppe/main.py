@@ -167,6 +167,12 @@ async def _healer(ctx: GameContext) -> None:
     await healer_main(ctx)
 
 
+async def _inn(ctx: GameContext) -> None:
+    """Visit the Inn (v3.0 SPUR.INNS.S's `inn`)."""
+    from shoppe.inn import main as inn_main
+    await inn_main(ctx)
+
+
 def _pawn_shop(ctx: GameContext):
     from shoppe.pawn import main as pawn_main
     return pawn_main(ctx)
@@ -259,7 +265,8 @@ async def _show_menu(ctx: GameContext) -> None:
         lines.append('')
     for key, label, _ in _menu_entries(ctx):
         lines.append(f'  [{key}] {label}')
-    lines += [f'  [HEALER] Healer{_AP}s Den', '  [LOCKER] Private Locker', '  [SCHOOL] Formal Shield Training',
+    lines += [f'  [HEALER] Healer{_AP}s Den', '  [INN] Rest, Food & Drink',
+              '  [LOCKER] Private Locker', '  [SCHOOL] Formal Shield Training',
               '  [Q] Leave the Shoppe', '']
     await ctx.send(lines)
 
@@ -329,6 +336,14 @@ async def _shoppe_session(ctx: GameContext, player) -> None:
         # 'help', which try_global_command() handles below.
         if full in ('healer', 'heal'):
             await _healer(ctx)
+            continue
+
+        # INN is a whole word too: matched on its first letter below, it
+        # would open [I]nventory.
+        if full == 'inn':
+            await _inn(ctx)
+            if ctx.closing:     # slept there: don't redraw the menu
+                break
             continue
 
         cmd = full[:1]

@@ -53,7 +53,7 @@ _VIAL_FULL_ID   = 143   # Galadriel's vial (full) (objects.json)
 # same room commands/drink.py's Fountain of Youth handling keys off.
 _VIAL_FOUNTAIN_LEVEL = 5
 _VIAL_FOUNTAIN_ROOM  = 105
-_SADDLE_ID      = 162   # saddle (objects.json) -- Jake's Stable
+_SADDLE_ID      = 169   # saddle (objects.json) -- Jake's Stable
 _HORSE_ARMOR_ID = 163   # horse armour (objects.json) -- Jake's Stable
 _SADDLEBAGS_ID  = 165   # saddlebags (objects.json) -- New in TADA, gives a
                         # mount carrying capacity (see commands/give.py)
@@ -496,7 +496,7 @@ class UseCommand(Command):
             await _use_communicator(ctx, player)
             return CommandResult.ok()
 
-        # ---- Saddle (#162) / Horse Armor (#163) / Saddlebags (#165): equip
+        # ---- Saddle (#169) / Horse Armor (#163) / Saddlebags (#165): equip
         # a mount ally ---- (SPUR.USE.S eq.horse; Saddlebags is New in
         # TADA, no SPUR precedent -- see AllyFlags.SADDLEBAGS's docstring)
         if item_no in (_SADDLE_ID, _HORSE_ARMOR_ID, _SADDLEBAGS_ID):
