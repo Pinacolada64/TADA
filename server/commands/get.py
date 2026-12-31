@@ -382,7 +382,7 @@ class GetCommand(Command):
 
     help = Help(
         summary  = 'Pick up an item from the room.',
-        category = HelpCategory.GENERAL,
+        category = HelpCategory.INTERACTION,
         usage    = [
             ('get',        'List items in the room'),
             ('get <name>', 'Pick up a specific item by name'),

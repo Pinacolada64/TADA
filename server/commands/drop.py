@@ -133,7 +133,7 @@ class DropCommand(Command):
 
     help = Help(
         summary  = 'Drop an item from your inventory.',
-        category = HelpCategory.GENERAL,
+        category = HelpCategory.INTERACTION,
         usage    = [
             ('drop',         'List inventory and choose an item to drop'),
             ('drop <name>',  'Drop item matching name (partial match)'),
