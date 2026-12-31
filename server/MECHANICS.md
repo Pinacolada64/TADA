@@ -1661,8 +1661,13 @@ New in TADA, no SPUR precedent.
   has a 33% chance to snap (1-6 hit points, never fatal). Broken planks block the way up, and cost a
   1-6 hit point drop on the way down. The Phanatons mend them 24 hours after they crack or break.
 
+- ✅ **The rope** (`scenery/rope.py`, item #170, 100 silver at Jake's Stable) — SHOOT ROPE UP needs an
+  Archer, a readied bow (not a crossbow or a STORM weapon) and a loaded arrow, which is used up. TIE ROPE
+  works for anyone at the top of the oak. Everyone can climb it past the planks, whatever state they're
+  in. Only its owner can GET ROPE; otherwise it's gone 24 hours after it was hung.
+
 ### Future
-- Actions beyond moving (OPEN, CLIMB, PUSH), and rules that need an item, race or Strength — for the
+- More actions (OPEN, PUSH), and rules that need an item, race or Strength — for the
   manhole between level 6's Yellow Brick Road and level 8 room 149.
 - An in-game scenery editor, alongside `editplayer` and `editmonsters`.
 

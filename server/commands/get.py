@@ -410,6 +410,12 @@ class GetCommand(Command):
             matches = [(name, entry, rm) for name, entry, rm in available
                        if target in name.lower()]
 
+            # A rope somebody hung up here (scenery/rope.py)
+            if not matches and target in ('rope', 'the rope'):
+                from scenery.rope import take_rope
+                if await take_rope(ctx):
+                    return CommandResult.ok()
+
             # No item matched — check for a monster or other player by that name
             if not matches:
                 return await self._try_get_living(ctx, target)

@@ -1160,6 +1160,12 @@
             "name": "saddle",
             "type": "treasure",
             "price": 5
+        },
+        {
+            "number": 170,
+            "name": "rope",
+            "type": "treasure",
+            "price": 1
         }
     ]
 }

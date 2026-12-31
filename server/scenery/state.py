@@ -67,12 +67,21 @@ def current_state(obj) -> str:
     return state if isinstance(state, str) else obj.start
 
 
-def set_state(obj, state: str) -> None:
-    """Put *obj* into *state* from now on."""
+def changed_by(obj) -> str | None:
+    """Who put *obj* into the state it's in, if set_state() was told."""
+    saved = _load().get(obj.key)
+    return saved.get('by') if isinstance(saved, dict) else None
+
+
+def set_state(obj, state: str, *, by: str | None = None) -> None:
+    """Put *obj* into *state* from now on. *by* is the player responsible,
+    for an object that is somebody's (a rope)."""
     data = _load()
     if state == obj.start:
         data.pop(obj.key, None)
     else:
         data[obj.key] = {'state': state, 'since': time.time()}
+        if by:
+            data[obj.key]['by'] = by
     _save(data)
     log.info('Scenery %s is now %s', obj.key, state)
