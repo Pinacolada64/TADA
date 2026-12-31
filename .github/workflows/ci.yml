@@ -37,6 +37,11 @@ jobs:
           fi
           # install test tools
           pip install pytest pytest-asyncio
+          # tada_client.py's only dependency -- not in requirements.txt, which
+          # only lists the server's (build-client.yml installs it the same way).
+          # Without it, tests/client/ can't be imported and pytest stops before
+          # running any test at all.
+          pip install prompt_toolkit
           pip install flake8
 
       - name: Run linter (flake8)
@@ -54,8 +59,10 @@ jobs:
           # -m "" overrides pyproject.toml's local-default "-m 'not e2e'"
           # (see addopts there) so CI still covers the real-server/real-
           # socket e2e tests that local runs skip for speed.
+          # Don't add "|| true" here: it makes this check green no matter what,
+          # which hid that no tests were running at all.
           mkdir -p artifacts
-          pytest -q -m "" --junitxml=artifacts/junit.xml || true
+          pytest -q -m "" --junitxml=artifacts/junit.xml
 
       - name: Run diagnostic report on failure
         if: failure()
