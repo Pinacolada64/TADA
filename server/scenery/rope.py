@@ -14,7 +14,7 @@ from items import Item, ItemCategory
 from scenery.rules import find_action, happened
 from scenery.state import changed_by, set_state
 
-ROPE_ID = 170   # rope (objects.json) -- Jake's Stable
+ROPE_ID = 170   # rope (objects.json) -- Jake's Stable and the General Store
 _ROPE_ACTIONS = ('shoot rope', 'tie rope')
 
 

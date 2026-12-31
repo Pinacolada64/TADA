@@ -43,6 +43,7 @@ from commands.help import Help, HelpCategory
 from inventory_select import gather_items, resolve_or_prompt
 from item_system import ItemType
 from items import Item, ItemCategory
+from scenery.rope import ROPE_ID
 from network_context import GameContext
 from tada_utilities import is_or_are
 
@@ -388,6 +389,8 @@ class UseCommand(Command):
                               "those) and don't fit GET/DROP/WEAR either -- what it "
                               "actually does depends on the item. With no name given, "
                               "it lists everything usable you're carrying."),
+            ('use rope',     "Ties up the monster that's here, if you're a Thief "
+                              "or an Assassin. |command|TIE|reset| does the same."),
             ('use compass',  "A compass just toggles on/off -- session state, no "
                               "lasting effect on the item itself."),
             ('use shield',   'A shield instead equips it, the same non-consuming way '
@@ -429,6 +432,14 @@ class UseCommand(Command):
                 if hp < 20:
                     player.hit_points = hp + 4
             return CommandResult.ok()
+
+        # ---- Rope (#170) with a monster here: TIE <monster> (commands/tie.py).
+        # Before the item list, since an ally may be the one carrying it. ----
+        from commands.tie import use_rope_on_monster
+        if args and args[0].lower() == 'rope':
+            result = await use_rope_on_monster(ctx)
+            if result is not None:
+                return result
 
         choices = gather_items(player, predicate=_not_a_weapon)
 
@@ -479,6 +490,11 @@ class UseCommand(Command):
                 if new_hp <= 0:
                     await session._monster_dies(ctx, player_killed=True)
             return CommandResult.ok()
+
+        if item_cat == ItemCategory.ITEM and item_no == ROPE_ID:   # picked from the list
+            result = await use_rope_on_monster(ctx)
+            if result is not None:
+                return result
 
         # ---- Torch, lantern, flask of oil: same as LIGHT and FILL (light.py)
         import light as lights

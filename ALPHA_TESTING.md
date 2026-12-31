@@ -84,6 +84,7 @@ where you were lost, bored or annoyed, even if nothing broke.
 | F7 | During a fight, try `use`, `cast`, `eat`, `drink` and `ready` | each one works or says why not, and the fight carries on |
 | F8 | Win a fight with a friend in the same room, both of you attacking | you both get credit, and the monster dies only once |
 | F9 | Come back to a room where you killed something | it's still dead for you, and still alive for a friend who hasn't fought it |
+| F10 | Be a Thief or an Assassin, buy a rope in the General Store, and `tie` up a monster you're fighting | it's helpless until it breaks free. Tell us if that makes fights too easy, or just more fun |
 
 ## The Merchant Shoppe
 

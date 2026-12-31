@@ -53,7 +53,10 @@ def seed(save_dir: Path) -> None:
     pack.add(Item(id_number=170, name='rope', category=ItemCategory.ITEM))
     for name in ('botplain', 'botansi'):
         edit_save(save_dir, name, map_level=8, map_room=GROUND, food=5000, drink=5000)
-    edit_save(save_dir, 'botplain', char_class=str(PlayerClass.ARCHER), inventory=pack.to_json())
+    # a new character's Strength is a roll, and a low one can't ready the bow
+    stats = json.loads((save_dir / 'player-botplain.json').read_text())['stats']
+    edit_save(save_dir, 'botplain', char_class=str(PlayerClass.ARCHER), inventory=pack.to_json(),
+              stats={**stats, 'Strength': 15})
     (save_dir / 'scenery_state.json').write_text(
         json.dumps({'8/5/planks': {'state': 'broken', 'since': time.time()}}))
 
