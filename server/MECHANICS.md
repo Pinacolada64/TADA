@@ -988,6 +988,12 @@ No SPUR-source mechanic exists for wager/stakes (gold only changes hands via win
   elevator nor a traced in-game entrance reaches them yet; the hidden-exit
   row-arithmetic method in the Flee/Travel section still only covers levels 1/2/5/6.
 - ✅ **Player List** — browse online/offline players by wildcard pattern
+- ✅ **Healer's Den** (`shoppe/healer.py`) — buy back lost hit points at 25
+  silver each, all at once or a chosen number, by typing `HEALER` at the
+  Shoppe prompt. From an older v3.0 SPUR (1987 `SPUR.INNS.S healer`), not
+  in master's or skip's `SPUR-code/`. Heals up to 25 + level (27 + level
+  for Ogres), the food/drink ceiling, instead of v3.0's level × 25; v3.0's
+  room entrance (`rc=9`) isn't ported.
 - ✅ **Private Locker** (`shoppe/locker.py`) — personal item storage, reached
   by typing `LOCKER` at the Shoppe prompt (a free-text command, like
   SPUR.MISC6.S's `if i$="LOCKER" goto locker`, not one of the Shoppe's
