@@ -178,7 +178,9 @@ async def _enter_shoppe(ctx: GameContext) -> None:
     """Player takes the elevator down to the Merchant Shoppe."""
     from shoppe.main import main as shoppe_main
     await shoppe_main(ctx)
-    await ctx.server._show_room(ctx)
+    # A night at the inn (shoppe/inn.py) ends the session.
+    if not getattr(ctx, 'closing', False):
+        await ctx.server._show_room(ctx)
 
 
 async def _enter_ship_stores(ctx: GameContext) -> None:
