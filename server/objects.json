@@ -1164,7 +1164,7 @@
         {
             "number": 170,
             "name": "rope",
-            "type": "treasure",
+            "type": "misc",
             "price": 1
         }
     ]
