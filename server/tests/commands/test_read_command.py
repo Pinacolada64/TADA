@@ -24,6 +24,7 @@ import unittest
 from unittest.mock import AsyncMock, MagicMock
 
 from base_classes import Combination, CombinationTypes, PlayerStat
+from player import Player
 from commands.read import ReadCommand
 from inventory import Inventory
 from item_system import Item, ItemType
@@ -96,6 +97,29 @@ class TestIntelligenceGate(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(res.success)
         self.assertIn('not smart enough', _sent(ctx).lower())
         self.assertNotIn(CombinationTypes.ELEVATOR, player.combinations)
+
+    async def test_anyone_can_read_the_adventurers_guide(self):
+        from items import Item, ItemCategory
+        from item_system import ItemType
+        player = Player(name='Rulan')
+        player.stats = {PlayerStat.INT: 3, PlayerStat.WIS: 10}
+        for number, name in ((62, "Adventurer's Guide"), (12, 'Dusty Tome')):
+            player.inventory.add(Item(id_number=number, name=name, type=ItemType.BOOK,
+                                      category=ItemCategory.ITEM))
+
+        ctx = make_ctx(player, prompts=[])
+        await ReadCommand().execute(ctx, 'guide')
+        self.assertNotIn('Not smart enough to read!', _sent(ctx))
+
+        ctx = make_ctx(player, prompts=[])
+        await ReadCommand().execute(ctx, 'tome')
+        self.assertIn('Not smart enough to read!', _sent(ctx))
+
+        # With no name given, the Guide is the only book on offer.
+        ctx = make_ctx(player, prompts=[''])
+        await ReadCommand().execute(ctx)
+        self.assertIn("Adventurer's Guide", _sent(ctx))
+        self.assertNotIn('Dusty Tome', _sent(ctx))
 
     async def test_intelligence_at_threshold_allows_reading(self):
         player = make_player(intelligence=6)

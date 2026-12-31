@@ -6,11 +6,12 @@ from commands.base_command import Command, CommandResult, Mode
 from commands.help import Help, HelpCategory
 
 
-# SPUR stat caps for the on-quit restoration (+2 each if below cap)
+# SPUR stat caps for the on-quit restoration (+2 each if below cap):
+# SPUR.LOGON.S:528-531, `if pw<7 then pw=pw+2`, etc.
 _STAT_RESTORE = {
-    PlayerStat.STR: 7,   # pw
+    PlayerStat.WIS: 7,   # pw
     PlayerStat.INT: 7,   # pi
-    PlayerStat.CON: 10,  # ps
+    PlayerStat.STR: 10,  # ps
     PlayerStat.EGY: 10,  # pe
 }
 _HP_RESTORE_CAP = 20

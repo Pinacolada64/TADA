@@ -15,11 +15,32 @@ import logging
 from base_classes import Guild, PlayerRace
 from flags import PlayerFlags
 from net_common import user_dir, verify_password
+from messages import send_message
 from network_context import GameContext
+from starting_equipment import outfit_guest
 from commands.base_command import Command, CommandResult, Mode
 from commands.help import Help, HelpCategory
 
 log = logging.getLogger(__name__)
+
+_GUEST_FIRST_STEPS = [
+    "",
+    "|yellow|You are a Human Fighter, with a sword in your hand, a shield and armor.|reset|",
+    "",
+    # Each line fits a Commodore 64's 40 columns.
+    "Your first steps:",
+    "  |command|LOOK|reset|     see where you are",
+    "  |command|N S E W|reset|  walk that way",
+    "  |command|U|reset| or |command|D|reset|   go up or down",
+    "  |command|GET GUIDE|reset|, then |command|READ GUIDE|reset|",
+    "  |command|READY|reset|    hold another weapon",
+    "  |command|ATTACK|reset|   fight the monster here",
+    "  |command|FLEE|reset|     run away! It's no shame",
+    "  |command|HELP|reset|     list every command",
+    "",
+    "There's a monster just south of where you start. Have a look around first.",
+    "",
+]
 
 # Path pattern for per-user credential files.
 # Expected layout: <run_server_dir>/net/login-<username>.json
@@ -256,8 +277,6 @@ class ConnectCommand(Command):
         username = positional[0].lower()
         password = positional[1] if len(positional) > 1 else None
 
-        logging.debug(f"{username}:{password}")
-
         if username == "guest":
             return await self._handle_guest(ctx)
 
@@ -292,6 +311,10 @@ class ConnectCommand(Command):
         ctx.client.username = guest_name
         ctx.player.name = guest_name
 
+        # A guest skips character creation, so without this they'd arrive
+        # with no class, no gear and random (often hopeless) stats.
+        outfit_guest(ctx.player, getattr(ctx, "server", None))
+
         # Switch the shared processor to GAME mode — no new processor needed.
         processor = getattr(ctx.client, "command_processor", None)
         if processor:
@@ -301,8 +324,12 @@ class ConnectCommand(Command):
         await ctx.send(
             f"Welcome, {guest_name}!",
             "You are connected as a guest.  Your session will not be saved.",
-            "Type |command|help|reset| for a list of commands.",
         )
+        # SPUR's own introduction, the same one a new character gets
+        # (commands/new_player.py's _prologue()), then what to do about it.
+        # First steps go last, so they're still on screen when play starts.
+        await send_message(ctx, 9)
+        await ctx.send(*_GUEST_FIRST_STEPS)
         log.info("Guest connected as %r from %s", guest_name,
                  getattr(ctx.client, "addr", "unknown"))
         return CommandResult(

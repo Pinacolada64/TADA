@@ -25,7 +25,8 @@ that class's bonus condition.
 import random
 from typing import Optional
 
-from base_classes import PlayerClass, PlayerRace
+from base_classes import PlayerClass, PlayerRace, PlayerStat
+from items import Item, ItemCategory, Weapon
 
 _SHIELD_INELIGIBLE_CLASSES = {PlayerClass.WIZARD, PlayerClass.ARCHER}
 _ARMOR_INELIGIBLE_CLASSES = {PlayerClass.WIZARD}
@@ -87,3 +88,125 @@ def roll_armor(char_class, char_race) -> Optional[int]:
 def starter_weapon_number(char_class) -> Optional[int]:
     """Return the weapons.json 'number' for this class's starter weapon."""
     return _STARTER_WEAPON_BY_CLASS.get(char_class)
+
+
+# ---------------------------------------------------------------------------
+# Handing the gear over -- shared by character creation (commands/
+# new_player.py's _assign_equipment()) and guests (outfit_guest(), below)
+# ---------------------------------------------------------------------------
+
+def _find_numbered(dicts, number) -> Optional[dict]:
+    return next((d for d in dicts or [] if d.get('number') == number), None)
+
+
+def issue_shield(player, server_items, condition: int) -> None:
+    """Give *player* the starter shield, in use, at *condition* percent."""
+    from item_system import ItemType
+    shield_dict = _find_numbered(server_items, STARTER_SHIELD_ITEM_NUMBER)
+    if shield_dict is not None:
+        player.inventory.add(Item(
+            id_number=shield_dict['number'],
+            name=shield_dict['name'],
+            category=ItemCategory.ARMOR,
+            type=ItemType.SHIELD,
+            condition=condition,
+        ))
+        # active_shield_id links player.shield's condition rating to a
+        # real item so shield_proficiency (per-item, like
+        # weapon_experience) has something to key off of.
+        player.active_shield_id = shield_dict['number']
+    player.shield = condition
+
+
+def issue_armor(player, server_items, condition: int) -> None:
+    """Give *player* the starter armor, worn, at *condition* percent."""
+    from item_system import ItemType
+    armor_dict = _find_numbered(server_items, STARTER_ARMOR_ITEM_NUMBER)
+    if armor_dict is not None:
+        player.inventory.add(Item(
+            id_number=armor_dict['number'],
+            name=armor_dict['name'],
+            category=ItemCategory.ARMOR,
+            type=ItemType.ARMOR,
+            condition=condition,
+        ))
+        player.active_armor_id = armor_dict['number']
+    player.armor = condition
+
+
+def issue_weapon(player, server_weapons, char_class) -> Optional[Weapon]:
+    """Give *player* their class's starter weapon and return it (None if the
+    class has none, or it isn't in *server_weapons*). Doesn't ready it --
+    see ready_starter_weapon()."""
+    weapon_dict = _find_numbered(server_weapons, starter_weapon_number(char_class))
+    if weapon_dict is None:
+        return None
+    weapon = Weapon(
+        id_number=weapon_dict['number'],
+        name=weapon_dict['name'],
+        kind=weapon_dict.get('kind'),
+        weapon_class=weapon_dict.get('weapon_class'),
+        stability=weapon_dict.get('stability', 0),
+        to_hit=weapon_dict.get('to_hit', 0),
+        price=weapon_dict.get('price', 0),
+        sound_effect=tuple(weapon_dict.get('sound_effect') or ('', '')),
+        category=ItemCategory.WEAPON,
+    )
+    player.inventory.add(weapon)
+    return weapon
+
+
+def ready_starter_weapon(player, weapon) -> str:
+    """Put *weapon* in the new player's hand, and return the line that says
+    so (or says why not).
+
+    Not part of original SPUR, where a new character has to know to READY
+    their weapon: newcomers walked into their first fight barehanded. Two
+    cases stay in the pack:
+      - Strength under READY's own minimum.
+      - a bow or sling. Nobody is issued ammunition, and an empty missile
+        weapon misses every swing (combat/resolution.py's player_attacks()),
+        which is worse than fighting with bare fists.
+    """
+    from commands.ready import _MIN_STR, _weapon_needs_ammo
+    if _weapon_needs_ammo(weapon):
+        return ("  It needs ammunition before you |command|READY|reset| it. Olly sells "
+                "it in the Shoppe, |command|DOWN|reset| from the first room.")
+    if int(player.stats.get(PlayerStat.STR, 0) or 0) < _MIN_STR:
+        return ("  You're too weak to hold it yet. |command|REST|reset| or "
+                "|command|EAT|reset|, then |command|READY|reset| it.")
+    player.readied_weapon = weapon
+    return "  It's in your hand, ready to use."
+
+
+# ---------------------------------------------------------------------------
+# Guests
+# ---------------------------------------------------------------------------
+
+# A guest skips character creation, so they get a ready-made Fighter: good
+# enough to survive a first fight and see what the game is like. Fixed
+# rather than rolled, so no guest is unlucky (Player's own default stats
+# left about one in seven too weak to ready a weapon).
+_GUEST_STATS = {
+    PlayerStat.STR: 16, PlayerStat.DEX: 12, PlayerStat.CON: 15,
+    PlayerStat.INT: 10, PlayerStat.WIS: 11, PlayerStat.EGY: 15,
+    PlayerStat.CHR: 11,
+}
+_GUEST_HIT_POINTS = 20
+_GUEST_CONDITION  = 60  # shield and armor, percent
+
+
+def outfit_guest(player, server) -> None:
+    """Turn a blank GuestPlayer into a Human Fighter with a sword in hand,
+    a shield and armor."""
+    player.char_class = PlayerClass.FIGHTER
+    player.char_race  = PlayerRace.HUMAN
+    player.stats.update(_GUEST_STATS)
+    player.hit_points = _GUEST_HIT_POINTS
+
+    server_items = getattr(server, 'items', None)
+    issue_shield(player, server_items, _GUEST_CONDITION)
+    issue_armor(player, server_items, _GUEST_CONDITION)
+    weapon = issue_weapon(player, getattr(server, 'weapons', None), PlayerClass.FIGHTER)
+    if weapon is not None:
+        ready_starter_weapon(player, weapon)

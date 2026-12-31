@@ -56,11 +56,11 @@ from characters import apply_race_class_deltas
 from commands.base_command import Command, CommandResult, Mode
 from commands.help import Help, HelpCategory
 from commands.quote import confirm_dollar_quote
-from items import Item, ItemCategory, Weapon
+from items import ItemCategory
 from net_common import hash_password, petscii_unsafe_password_chars, user_dir
 from network_context import GameContext
-from starting_equipment import (STARTER_ARMOR_ITEM_NUMBER, STARTER_SHIELD_ITEM_NUMBER,
-                                 roll_armor, roll_shield, starter_weapon_number)
+from starting_equipment import (issue_armor, issue_shield, issue_weapon, ready_starter_weapon,
+                                 roll_armor, roll_shield)
 from tada_utilities import a_or_an, format_quote, input_yes_no
 
 log = logging.getLogger(__name__)
@@ -1227,50 +1227,18 @@ async def _assign_equipment(ctx) -> bool:
 
     lines = ["", "Issuing beginner equipment..."]
 
-    from item_system import ItemType
     server_items = getattr(getattr(ctx, 'server', None), 'items', None) or []
 
     shield = roll_shield(char_class, char_race)
     if shield is not None:
-        shield_dict = next(
-            (d for d in server_items if d.get('number') == STARTER_SHIELD_ITEM_NUMBER),
-            None,
-        )
-        if shield_dict is not None:
-            shield_item = Item(
-                id_number=shield_dict['number'],
-                name=shield_dict['name'],
-                category=ItemCategory.ARMOR,
-                type=ItemType.SHIELD,
-                condition=shield,
-            )
-            player.inventory.add(shield_item)
-            # active_shield_id links player.shield's condition rating to a
-            # real item so shield_proficiency (per-item, like
-            # weapon_experience) has something to key off of.
-            player.active_shield_id = shield_dict['number']
-        player.shield = shield
+        issue_shield(player, server_items, shield)
         lines.append(f"  You've been issued a shield ({shield}% intact).")
     else:
         lines.append("  No shield this time.")
 
     armor = roll_armor(char_class, char_race)
     if armor is not None:
-        armor_dict = next(
-            (d for d in server_items if d.get('number') == STARTER_ARMOR_ITEM_NUMBER),
-            None,
-        )
-        if armor_dict is not None:
-            armor_item = Item(
-                id_number=armor_dict['number'],
-                name=armor_dict['name'],
-                category=ItemCategory.ARMOR,
-                type=ItemType.ARMOR,
-                condition=armor,
-            )
-            player.inventory.add(armor_item)
-            player.active_armor_id = armor_dict['number']
-        player.armor = armor
+        issue_armor(player, server_items, armor)
         lines.append(f"  You've been issued armor ({armor}% intact).")
     else:
         lines.append("  No armor this time.")
@@ -1280,27 +1248,11 @@ async def _assign_equipment(ctx) -> bool:
         if player.inventory.add(make_spellbook_item()):
             lines.append("  You've been issued a Spell Book.")
 
-    weapon_num = starter_weapon_number(char_class)
-    if weapon_num is not None:
-        server_weapons = getattr(getattr(ctx, 'server', None), 'weapons', None) or []
-        weapon_dict = next(
-            (d for d in server_weapons if d.get('number') == weapon_num),
-            None,
-        )
-        if weapon_dict is not None:
-            weapon = Weapon(
-                id_number=weapon_dict['number'],
-                name=weapon_dict['name'],
-                kind=weapon_dict.get('kind'),
-                weapon_class=weapon_dict.get('weapon_class'),
-                stability=weapon_dict.get('stability', 0),
-                to_hit=weapon_dict.get('to_hit', 0),
-                price=weapon_dict.get('price', 0),
-                sound_effect=tuple(weapon_dict.get('sound_effect') or ('', '')),
-                category=ItemCategory.WEAPON,
-            )
-            player.inventory.add(weapon)
-            lines.append(f"  You've been issued a {weapon.name.title()}.")
+    server_weapons = getattr(getattr(ctx, 'server', None), 'weapons', None) or []
+    weapon = issue_weapon(player, server_weapons, char_class)
+    if weapon is not None:
+        lines.append(f"  You've been issued a {weapon.name.title()}.")
+        lines.append(ready_starter_weapon(player, weapon))
 
     player.unsaved_changes = True
     lines.append("")

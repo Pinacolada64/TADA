@@ -141,6 +141,7 @@ class TestRespawn(unittest.IsolatedAsyncioTestCase):
         server = Server('127.0.0.1', 0)
         ctx = _ctx(room=5, name='Rulan')
         ctx.player.hit_points = 0
+        ctx.prompt = AsyncMock(return_value='')
         with patch.object(Server, '_show_room', new=AsyncMock()):
             await server._player_dies(ctx)
         self.assertEqual(ctx.said, [

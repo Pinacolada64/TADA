@@ -258,7 +258,8 @@ class MonsterAttackResult:
     glow_absorbed:      int  = 0
     # SPUR line 212: taking damage > 4 has a chance to reduce player DEX
     dex_lost:           bool = False
-    # SPUR.COMBAT.S:307: ps=ps-(a/2) — taking damage reduces player Strength (ps) by damage/2
+    # SPUR.COMBAT.S:306: ps=ps-b — dodging part of a blow tires the player:
+    # half of what was avoided comes off Strength (ps)
     strength_lost:      int  = 0
     # SPUR.COMBAT.S "medusa" section, lines ~277-284: a petrify monster
     # (20% chance per attack) may attempt to petrify the player (10% chance to
@@ -281,6 +282,9 @@ class MonsterAttackResult:
     spell_cast:     str | None = None   # 'endurance' | 'destroy' | 'teleport'
     cast_narration: list       = field(default_factory=list)
     monster_heal:   int        = 0      # 'endurance': added to the monster's own HP
+    # The blow would have killed an unhurt level 1 player, and engine.py's
+    # _spare_rookie() capped it.
+    rookie_spared:  bool       = False
 
 
 @dataclass
@@ -869,7 +873,14 @@ def monster_attacks(monster: dict, player, *, stone_blocked: bool = False,
                 armor_degraded  = min(ar_deg, armor)
             raw -= armor_blocked
 
-    damage = max(0, int(raw))
+    # SPUR.COMBAT.S:306, both branches: `b=a:a=random(a*100):a=a/100+1:b=b-a:
+    # b=b/2:if ps>b then if b>0 ps=ps-b:print "MORE FATIGUED)"`. What got past
+    # the shield and armor (b) is only the *most* the blow can do: the damage
+    # is a fresh roll of 1 to that. The part the player avoided tires them
+    # instead, at half a Strength point each -- so a blow costs a lot of hit
+    # points or some Strength, not a lot of both.
+    potential = max(0, int(raw))
+    damage    = random.randint(1, potential) if potential > 0 else 0
 
     # Special-effect triggers (checked by engine, applied by effects.py)
     flags    = monster.get('flags', {})
@@ -919,9 +930,13 @@ def monster_attacks(monster: dict, player, *, stone_blocked: bool = False,
         if pd > 0:
             dex_lost = True
 
-    # Strength drain on hit (SPUR.COMBAT.S:307: ps=ps-(a/2))
-    # ps = Player Strength; taking damage grinds the player down physically.
-    strength_lost = max(1, damage // 2) if damage > 0 else 0
+    # Strength drain on hit: half of what was avoided (see `potential`
+    # above). ps = Player Strength. `if ps>b`: a blow that would take the
+    # last of it takes none at all, so fighting never drops it to 0.
+    strength_lost = (potential - damage) // 2
+    ps = (getattr(player, 'stats', None) or {}).get('Strength')
+    if strength_lost >= int(10 if ps is None else ps):
+        strength_lost = 0
 
     return MonsterAttackResult(
         hit=True, damage=damage,

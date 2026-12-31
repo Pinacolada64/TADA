@@ -82,6 +82,11 @@ from network_context import GameContext
 _SCRAP_OF_PAPER_ID = 69
 _CLAIM_TAG_ID      = 164  # objects.json "brass claim tag" -- shoppe/locker.py
 _MIN_INTELLIGENCE  = 6   # SPUR.MISC2.S read: `if pi<6 ... "Not smart enough to read!"`
+_ADVENTURERS_GUIDE_ID = 62   # objects.json "Adventurer's Guide", in the first room
+
+# Not SPUR: the Guide is there to teach a new player the game, so it's
+# exempt from the Intelligence check. (An Ogre Fighter starts with -4.)
+_ANYONE_CAN_READ = {_ADVENTURERS_GUIDE_ID}
 
 _AP = "'"
 
@@ -309,7 +314,8 @@ class ReadCommand(Command):
         ],
         examples = [
             ('read',                 "READ requires at least 6 Intelligence -- too dim "
-                                      "and it just tells you so. With no name given, it "
+                                      "and it just tells you so. (Anyone can read the "
+                                      "Adventurer's Guide.) With no name given, it "
                                       "lists every readable book you're carrying and lets "
                                       "you pick one."),
             ('read scrap of paper',  "Naming an item (a partial match works) reads it "
@@ -325,9 +331,15 @@ class ReadCommand(Command):
 
         stats = getattr(player, 'stats', None) or {}
         intelligence = int(stats.get(PlayerStat.INT, 10) or 0)
+        entries = _book_entries(player)
         if intelligence < _MIN_INTELLIGENCE:
-            await ctx.send('Not smart enough to read!')
-            return CommandResult.ok()
+            pattern = ' '.join(args).lower()
+            entries = [e for e in entries
+                       if getattr(e.item, 'id_number', None) in _ANYONE_CAN_READ
+                       and pattern in (getattr(e.item, 'name', '') or '').lower()]
+            if not entries:
+                await ctx.send('Not smart enough to read!')
+                return CommandResult.ok()
 
         # Statue's plaque (Ryan's request): not a real book/inventory item,
         # so it can never reach the normal entries-search below -- checked
@@ -343,8 +355,6 @@ class ReadCommand(Command):
                     if getattr(entry.item, 'is_statue', False) and target in name.lower():
                         await ctx.send(_examine_item(ctx, name, entry.item))
                         return CommandResult.ok()
-
-        entries = _book_entries(player)
 
         if not entries:
             await ctx.send('You have no books!')

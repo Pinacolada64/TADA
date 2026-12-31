@@ -62,11 +62,11 @@ where you were lost, bored or annoyed, even if nothing broke.
 
 | Test | Try this | You should see |
 |---|---|---|
-| N1 | `connect guest`, then play for five minutes without asking anybody anything | tell us: did you know who you were, where you were, and what to do next? |
+| N1 | `connect guest`, then play for five minutes without asking anybody anything | the story, a list of first steps, and a Fighter with a sword already in hand. Tell us: did you know who you were, where you were, and what to do next? |
 | N2 | `new`, and go through all 12 steps of making a character | each step says "Step 3 of 12" or similar, and nothing asks for something it hasn't explained |
 | N3 | Close the client halfway through making a character, then connect and type `new` again with the same name | you have to start over (we know), but nothing is left behind in your way, such as your name being taken |
-| N4 | In the first room, `look`, `get guide`, `read guide`, `inv` and `stat` | the Adventurer's Guide tells you something useful. "Not smart enough to read!" means your Intelligence is under 6. Was that fair, or just annoying? |
-| N5 | `ready` your starting weapon before you go south | `stat` shows it as readied. New characters start with it in the pack, not in their hand. Would you have noticed? |
+| N4 | In the first room, `look`, `get guide`, `read guide`, `inv` and `stat` | the Adventurer's Guide tells you something useful. Anybody can read it now. Other books still need an Intelligence of 6 |
+| N5 | Make a new character and look at `stat` before you go anywhere | your starting weapon is already readied, unless it's a bow or a sling, which you're told needs ammunition first. After you log off and on again, you have to `ready` it yourself. Would you have noticed? |
 | N6 | Make a character of a class and race you'd normally never pick, such as a Pixie Wizard or an Ogre Thief | impossible pairs are refused with a reason, and the others can get through a first fight |
 | N7 | `quit`, then log back in | the same room, the same things in your pack, and the same silver |
 | N8 | Play for a while with `prefs`, Expert Mode on, then off | on: short prompts and menus. Off: more explanation |
@@ -75,16 +75,17 @@ where you were lost, bored or annoyed, even if nothing broke.
 
 | Test | Try this | You should see |
 |---|---|---|
-| F1 | From the first room go south, and fight the TROLL with `attack` | a fight you can follow. Tell us your hit points before and after each round. Did one blow kill you? |
+| F1 | From the first room go south, and fight the TROLL with `attack` | a fight you can follow, with the hits you take in red. Tell us your hit points before and after each round. At level 1, with 10 or more hit points, one turn can't kill you |
 | F2 | The same fight, with nothing readied, then with your starting weapon | the weapon makes a difference you notice |
 | F3 | `flee` from a fight, several times, with different characters | you usually get away, into a room you could have walked to |
-| F4 | Lose a fight | it's clear that you died, what killed you, and what you lost. You wake up at the entrance, "confused but alive" |
-| F5 | Write down your Strength, play for half an hour, and look again | tell us both numbers, and how many fights you had. We think it drops too fast |
+| F4 | Lose a fight, on level 1 and then on another level | it's clear that you died, what killed you, and what you lost, and the game waits for a key. You wake up at the entrance on level 1, "confused but alive" |
+| F5 | Write down your Strength, play for half an hour, and look again | tell us both numbers, and how many fights you had. It used to drop far too fast. Is it better, or now too easy? |
 | F6 | Get hungry and thirsty: walk around without eating or drinking | warnings before it hurts, and `eat` and `drink` put it right |
 | F7 | During a fight, try `use`, `cast`, `eat`, `drink` and `ready` | each one works or says why not, and the fight carries on |
 | F8 | Win a fight with a friend in the same room, both of you attacking | you both get credit, and the monster dies only once |
 | F9 | Come back to a room where you killed something | it's still dead for you, and still alive for a friend who hasn't fought it |
 | F10 | Be a Thief or an Assassin, buy a rope in the General Store, and `tie` up a monster you're fighting | it's helpless until it breaks free. Tell us if that makes fights too easy, or just more fun |
+| F11 | When you're weak or hurt, `rest`, and `eat` something | both give you Strength back, up to a point. A monster in the room won't let you rest, and resting makes you hungry |
 
 ## The Merchant Shoppe
 

@@ -331,6 +331,42 @@ def _apply_dex_change(player, delta: int) -> None:
         log.exception('_apply_dex_change: failed (delta=%d)', delta)
 
 
+# New players get one turn's grace (not in SPUR; Ryan's call after an alpha
+# tester's guest was killed by the first blow of their first fight). 10 hit
+# points is what a player wakes up with after dying (simple_server.py's
+# _player_dies()), so a level 1 player at 10 or more counts as unhurt.
+_ROOKIE_HP = 10
+_ROOKIE_SPARED_MSG = '|yellow|You stagger, barely alive!|reset|'
+
+
+def _is_unhurt_rookie(player) -> bool:
+    return (int(getattr(player, 'xp_level', 1) or 1) <= 1
+            and int(getattr(player, 'hit_points', 0) or 0) >= _ROOKIE_HP)
+
+
+def _spare_rookie(player, result) -> None:
+    """Cap *result* in place so the player is left with at least 1 hit point.
+
+    For a player already down to 1 this turn, the swing becomes a miss."""
+    hp    = int(getattr(player, 'hit_points', 1) or 1)
+    total = result.damage + result.fire_damage
+    if not result.hit or total < hp:
+        return
+    if hp <= 1:
+        result.hit = False
+        result.damage = result.fire_damage = result.strength_lost = 0
+        if result.spell_cast:
+            result.spell_cast = None    # so it's told as a plain miss
+        return
+    result.damage        = max(0, min(result.damage, hp - 1))
+    result.fire_damage   = hp - 1 - result.damage
+    result.rookie_spared = True
+    if result.spell_cast == 'destroy':
+        # monster_spells.py has already put the number into words.
+        result.cast_narration = [*result.cast_narration[:-1],
+                                 f'Zap! You take {result.damage} hits!']
+
+
 def _survival_warnings(player) -> list[str]:
     """Return hunger/thirst/faint warnings to display each combat round.
 
@@ -542,6 +578,9 @@ class CombatSession:
         # How many times the monster has attacked this fight (SPUR vu).
         # Used by: STORM asserts its will (vu<6) and scare check (vu<=1).
         self._monster_attack_count = 0
+        # This turn began with an unhurt level 1 player (_is_unhurt_rookie()),
+        # so nothing in it may kill them. Set fresh by every _monster_turn().
+        self._rookie_turn = False
         # Mounted CHARGE: whether this round's first-strike roll succeeded
         # (skip branch SPUR.COMBAT.S m.attack instr("*MNT",ys$) branch).
         # Only ever True on the first exchange (monster_attack_count == 0).
@@ -1098,10 +1137,16 @@ class CombatSession:
 
             # Too weak to wield: low Strength forces weapon drop
             # (SPUR.COMBAT.S: if ps<4 then wr$="":print "YOU ARE TOO WEAK TO WIELD YOUR WEAPON!")
-            _ps = int((getattr(player, 'stats', None) or {}).get('Strength', 10) or 10)
+            # `is None`, not `or 10`: a Strength of 0 is falsy, and used to
+            # count as 10 here -- the weakest player of all kept their weapon.
+            _ps = (getattr(player, 'stats', None) or {}).get('Strength')
+            _ps = int(10 if _ps is None else _ps)
             if _ps < 4 and getattr(player, 'readied_weapon', None) is not None:
                 player.readied_weapon = None
                 await ctx.send('You are too weak to wield your weapon!')
+                if not getattr(player, 'is_expert', False):
+                    await ctx.send('(|command|EAT|reset| something, or |command|REST|reset| after '
+                                   'the fight, to get your strength back.)')
 
             # ---- Monster's turn (SPUR.COMBAT.S advent5) ----
             # SPUR's main loop runs `gosub m.attack` at the top of every
@@ -1413,6 +1458,10 @@ class CombatSession:
 
             if await tie_up.sits_out_turn(ctx, self):
                 return False
+
+            # Judged once, before the first swing, so that an ambush or
+            # double attack in the same turn can't finish them off either.
+            self._rookie_turn = _is_unhurt_rookie(player)
 
             mname_cap = monster_display_name(self.monster, capitalize=True)
             if self._roll_lost_sight(player):
@@ -1805,6 +1854,8 @@ class CombatSession:
         flows through.
         """
         player = ctx.player
+        if self._rookie_turn:
+            _spare_rookie(player, result)
         if result.hit and not result.spell_cast:
             if self._is_lurking_this_round and await lurk.try_redirect_to_ally(self, ctx, result):
                 return False
@@ -2020,6 +2071,8 @@ class CombatSession:
         if getattr(result, 'spell_cast', None) in ('endurance', 'destroy'):
             for line in result.cast_narration:
                 await ctx.send(line)
+            if getattr(result, 'rookie_spared', False):
+                await ctx.send(_ROOKIE_SPARED_MSG)
             await ctx.send_room(
                 f'{mname} channels strange energy at {_player_name(ctx)}.',
                 exclude_self=True,
@@ -2057,7 +2110,7 @@ class CombatSession:
                 lines.append('|red|Your armor is destroyed!|reset|')
             elif result.armor_degraded:
                 lines.append(f'Your armor condition drops by {result.armor_degraded}%.')
-        lines.append(f'{mname} hits you for {result.damage} damage!')
+        lines.append(f'|red|{mname} hits you for {result.damage} damage!|reset|')
         if result.poisoned:
             lines.append('|yellow|You feel a burning sensation -- you have been POISONED!|reset|')
         if result.diseased:
@@ -2080,6 +2133,9 @@ class CombatSession:
         # SPUR.COMBAT.S:307: strength drain on any hit
         if result.strength_lost:
             lines.append(f'(The blow saps your strength. -{result.strength_lost} STR)')
+
+        if getattr(result, 'rookie_spared', False):
+            lines.append(_ROOKIE_SPARED_MSG)
 
         await ctx.send(lines)
         await ctx.send_room(
@@ -2145,11 +2201,12 @@ class CombatSession:
         if result.dex_lost:
             _apply_dex_change(player, -1)
 
-        # Strength drain (SPUR.COMBAT.S:307: ps=ps-(a/2))
+        # Strength drain (SPUR.COMBAT.S:306 -- see resolution.py)
         if result.strength_lost:
             try:
                 stats   = getattr(player, 'stats', None) or {}
-                current = int(stats.get('Strength', 10) or 10)
+                current = stats.get('Strength')
+                current = int(10 if current is None else current)
                 player.stats['Strength'] = max(0, current - result.strength_lost)
                 player.unsaved_changes = True
             except Exception:
@@ -2474,6 +2531,8 @@ class CombatSession:
         )
         # Mark player dead (caller handles disconnect/respawn flow)
         ctx.player.hit_points = 0
+        # For simple_server.py's _player_dies(), which clears it.
+        ctx.killed_by = mname
 
     async def _player_petrified(self, ctx: 'GameContext') -> None:
         """Handle death by petrification (SPUR.MISC6.S death cause z=6).
