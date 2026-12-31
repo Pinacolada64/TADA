@@ -1,0 +1,66 @@
+name: Alpha test result
+description: You tried something from the Alpha Testing page. "It worked" counts too!
+title: "Test: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for testing! The list is in [Alpha Testing](https://github.com/Pinacolada64/TADA/blob/master/ALPHA_TESTING.md).
+        Please take out passwords and other players' private messages: anyone can read this page.
+  - type: input
+    id: test
+    attributes:
+      label: Test
+      description: Its number and name. If it isn't on the list, say what you were doing.
+      placeholder: F1, first fight
+    validations:
+      required: true
+  - type: dropdown
+    id: result
+    attributes:
+      label: Result
+      options:
+        - It worked
+        - It failed
+        - Partly, or I'm not sure
+        - It worked, but it was confusing or no fun
+    validations:
+      required: true
+  - type: textarea
+    id: saw
+    attributes:
+      label: What happened
+      description: What you did, what you saw and what you expected. If it all worked, "as described" will do.
+    validations:
+      required: true
+  - type: input
+    id: when
+    attributes:
+      label: When
+      description: The date, time and time zone, so we can find it in the server's log.
+      placeholder: December 31, about 1:15 AM Pacific
+    validations:
+      required: true
+  - type: input
+    id: character
+    attributes:
+      label: Character
+      description: Name, level, race, class and guild, or "guest".
+      placeholder: Robin, level 1 Human Druid, no guild
+  - type: input
+    id: where
+    attributes:
+      label: Where
+      description: The room's name, its number (in square brackets) and the level.
+      placeholder: CAVERN HEAD, room 13, level 1
+  - type: input
+    id: client
+    attributes:
+      label: Client
+      description: The program, the computer, and the size of the window if it matters.
+      placeholder: tada-client on Windows, 80 columns, color
+  - type: textarea
+    id: extra
+    attributes:
+      label: Anything else
+      description: Drag in a screenshot, or the transcript that --log saves.

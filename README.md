@@ -7,7 +7,7 @@
   <img src="graphics/screenshots/python-client-multiplayer.png" width="48%" alt="The same kind of scene in the Python terminal client">
 </p>
 
-(Work in progress, in alpha testing. Help wanted!)
+(Work in progress, in alpha testing. [Help wanted!](ALPHA_TESTING.md))
 
 ## What is TADA?
 

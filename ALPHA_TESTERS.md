@@ -3,6 +3,8 @@
 Bugs reported by alpha testers that aren't reproduced/confirmed yet, tracked
 here until someone gets a solid repro and either fixes them or rules them out.
 
+Looking for something to test? See [Alpha Testing](ALPHA_TESTING.md).
+
 ## Open
 
 ### PREFS 'h<key>' help text needs mixed-case letters to trigger (PETSCII)
