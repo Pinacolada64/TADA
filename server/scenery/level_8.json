@@ -10,6 +10,7 @@
           "look": "The nails are rusty, but the planks look like they would hold you.",
           "on": {
             "up": {
+              "fly_past": true,
               "chance": 10,
               "say": "A plank cracks under your foot, but it holds.",
               "others": "A plank cracks under {name}'s foot, but it holds.",
@@ -22,6 +23,7 @@
           "look": "One plank is split down the middle. It might hold you, or it might not.",
           "on": {
             "up": {
+              "fly_past": true,
               "chance": 33,
               "say": "The plank snaps, and you tumble to the ground!",
               "others": "A plank snaps, and {name} tumbles to the ground!",
@@ -37,7 +39,9 @@
           "look": "The planks have snapped off. Someone will have to replace them.",
           "on": {
             "up": {
+              "fly_past": true,
               "say": "The first plank is well out of your reach.",
+              "others": "{name} jumps for the first plank, but can't reach it.",
               "stop": true
             }
           },
@@ -63,6 +67,7 @@
           "look": "The lowest planks are gone. You could still get down, but you would have to drop the last stretch.",
           "on": {
             "down": {
+              "fly_past": true,
               "say": "You climb down as far as you can, then drop the last stretch and land hard.",
               "others": "{name} climbs down as far as the planks go, then drops out of sight.",
               "damage": [1, 6]

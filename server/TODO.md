@@ -1257,7 +1257,9 @@
   group still needs the real boat/spacesuit, since they're crossing
   together. Also the Land of Oz hot-air-balloon (same docstring,
   forward-looking note, not built) would grant `can_fly` the same way.
-  None of this is wired up anywhere yet:
+  FLY (`commands/fly.py`, 12/31/26) covers Pixies walking around and
+  scenery: each party member goes their own way there (`flight.py`). The
+  dinghy/spacesuit side isn't wired up yet:
   - `commands/movement.py`'s `_check_vehicle_exit_gate()` (this
     session's `VEHICLE_EXIT_*` work, level 6's Air Lock) would be the
     natural hook -- if the player (and party) can fly, skip the item

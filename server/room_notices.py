@@ -165,6 +165,26 @@ def group_arrival_line(player, direction: str, following) -> str | None:
             f'with {names_phrase(following)} following.')
 
 
+def flight_line(direction: str, flyers, climbers, *, leader: str | None = None) -> str | None:
+    """'You fly up, while Frodo and Sam climb behind you.' -- what a flying
+    leader reads (flight.py). With *leader*, their name, it's what the room
+    reads: 'Tink flies up, while Frodo climbs behind.' *flyers* are the
+    others with wings."""
+    direction = _dir(direction)
+    if direction is None:
+        return None
+    flying = [leader or 'You', *flyers]
+    verb = 'flies' if leader and not flyers else 'fly'
+    line = f'{names_phrase(flying)} {verb} {_way(direction)}'
+    if climbers:
+        walk = 'climb' if direction in ('u', 'd') else 'follow'
+        s = 's' if len(climbers) == 1 else ''
+        line += f', while {names_phrase(climbers)} {walk}{s} behind'
+        if not leader:
+            line += ' you'
+    return line + '.'
+
+
 def carry_line(player, unconscious) -> str | None:
     """'Rulan carries Bilbo, who is unconscious.' (plural: 'Bilbo and Frodo,
     who are unconscious'). None if nobody is being carried."""

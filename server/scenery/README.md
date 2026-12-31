@@ -74,6 +74,7 @@ Two days later, it's back.
 | `damage` | Hit points lost, as `[lowest, highest]`. It never takes the last one |
 | `stop` | `true` keeps the player where they are |
 | `become` | The object's new state |
+| `fly_past` | `true` if a Pixie who types `FLY UP` misses all this. If the Pixie leads others who can't fly, it happens to one of them instead. Left out, flying makes no difference, as with a locked door |
 
 ## One object, two rooms
 

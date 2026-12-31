@@ -21,7 +21,7 @@ DIRECTIONS = ('north', 'east', 'south', 'west', 'up', 'down')
 
 _OBJECT_KEYS = {'name', 'words', 'replaces', 'same_as', 'states'}
 _STATE_KEYS = {'room', 'look', 'on', 'mend'}
-_RULE_KEYS = {'chance', 'say', 'others', 'damage', 'stop', 'become'}
+_RULE_KEYS = {'chance', 'say', 'others', 'damage', 'stop', 'become', 'fly_past'}
 _MEND_KEYS = {'hours', 'become'}
 
 
@@ -74,6 +74,9 @@ def _check_rule(what: str, rule: dict, state_names) -> None:
                 or not all(isinstance(n, int) for n in damage)
                 or not 0 <= damage[0] <= damage[1]):
             raise SceneryError(f'{what}: "damage" must be [lowest, highest]')
+    for key in ('stop', 'fly_past'):
+        if not isinstance(rule.get(key, False), bool):
+            raise SceneryError(f'{what}: "{key}" must be true or false')
     if 'become' in rule and rule['become'] not in state_names:
         raise SceneryError(f'{what}: there is no state "{rule["become"]}"')
     if 'others' in rule:

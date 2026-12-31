@@ -389,10 +389,17 @@ async def show_followers(ctx, group: MovingGroup, direction: str) -> None:
     """"You follow Rulan north." and the new room, for each live follower --
     after the leader has arrived, so the room they see includes them."""
     from base_classes import compass_txts
+    from flight import flight_of
     way = compass_txts.get(direction, direction).lower()
+    flight = flight_of(ctx)
     for fctx in group.moving:
         try:
-            await fctx.send(f'You follow {ctx.player.name} {way}.')
+            if flight and flight.is_flying(fctx.player.name):
+                await fctx.send(f'You fly {way} after {ctx.player.name}.')
+            elif flight and way in ('up', 'down') and not _is_unconscious(fctx.player):
+                await fctx.send(f'You climb {way} behind {ctx.player.name}.')
+            else:
+                await fctx.send(f'You follow {ctx.player.name} {way}.')
             await ctx.server._show_room(fctx)
         except Exception:
             log.exception('guild_follow: failed to show room to %s', fctx.player.name)
