@@ -1,4 +1,5 @@
 """guild_hq/state.py — Per-guild persistent state (treasury, lockers, chalkboard, log)."""
+import copy
 import json
 import logging
 import os
@@ -35,6 +36,13 @@ def _state_path(guild_key: str) -> str:
     return os.path.join(str(base), f'guild-{guild_key.lower()}.json')
 
 
+def _fresh_state() -> dict:
+    # deepcopy, not dict(): a plain dict() copy still shares _EMPTY_STATE's
+    # own lists, so one guild's log entries showed up in every other guild
+    # without a save file.
+    return copy.deepcopy(_EMPTY_STATE)
+
+
 def load(guild_key: str) -> dict:
     """Load guild state from disk; returns a fresh default dict if missing."""
     path = _state_path(guild_key)
@@ -42,14 +50,14 @@ def load(guild_key: str) -> dict:
         with open(path) as fh:
             data = json.load(fh)
         # Fill in any keys added since the file was created
-        for k, v in _EMPTY_STATE.items():
+        for k, v in _fresh_state().items():
             data.setdefault(k, v)
         return data
     except FileNotFoundError:
-        return dict(_EMPTY_STATE)
+        return _fresh_state()
     except Exception:
         log.exception('guild_hq.state.load failed for %s', guild_key)
-        return dict(_EMPTY_STATE)
+        return _fresh_state()
 
 
 def save(guild_key: str, state: dict) -> None:
