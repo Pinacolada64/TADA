@@ -135,6 +135,13 @@ class LookCommand(Command):
                 await self._describe_item(ctx, name, entry.item)
                 return CommandResult.ok()
 
+        # Something in the room's own description that can change (scenery/).
+        from scenery import look_text
+        text = look_text(ctx, target)
+        if text is not None:
+            await ctx.send(text)
+            return CommandResult.ok()
+
         await ctx.send(f"You don't see any '{target}' here.")
         return CommandResult.ok()
 

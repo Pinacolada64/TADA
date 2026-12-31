@@ -3769,7 +3769,7 @@
    "flags": [],
    "exits": {
     "east": 253,
-    "up": 5
+    "down": 5
    },
    "monster": 0,
    "item": 0,

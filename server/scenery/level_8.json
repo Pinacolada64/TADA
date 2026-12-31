@@ -1,0 +1,75 @@
+{
+  "5": [
+    {
+      "name": "planks",
+      "words": ["planks", "plank", "boards"],
+      "replaces": "A series of rickety wooden planks is clumsily nailed to the side of the tree, allowing passage to the crown of the tree.",
+      "states": {
+        "sound": {
+          "room": "A series of rickety wooden planks is clumsily nailed to the side of the tree, allowing passage to the crown of the tree.",
+          "look": "The nails are rusty, but the planks look like they would hold you.",
+          "on": {
+            "up": {
+              "chance": 10,
+              "say": "A plank cracks under your foot, but it holds.",
+              "others": "A plank cracks under {name}'s foot, but it holds.",
+              "become": "cracked"
+            }
+          }
+        },
+        "cracked": {
+          "room": "Rickety planks are nailed to the side of the tree. One of them hangs by a single nail.",
+          "look": "One plank is split down the middle. It might hold you, or it might not.",
+          "on": {
+            "up": {
+              "chance": 33,
+              "say": "The plank snaps, and you tumble to the ground!",
+              "others": "A plank snaps, and {name} tumbles to the ground!",
+              "damage": [1, 6],
+              "stop": true,
+              "become": "broken"
+            }
+          },
+          "mend": { "hours": 24, "become": "sound" }
+        },
+        "broken": {
+          "room": "Splintered stubs of wood jut from the trunk, well out of reach.",
+          "look": "The planks have snapped off. Someone will have to replace them.",
+          "on": {
+            "up": {
+              "say": "The first plank is well out of your reach.",
+              "stop": true
+            }
+          },
+          "mend": { "hours": 24, "become": "sound" }
+        }
+      }
+    }
+  ],
+  "252": [
+    {
+      "name": "planks",
+      "words": ["planks", "plank", "boards"],
+      "same_as": "5/planks",
+      "states": {
+        "sound": {
+          "look": "Rickety planks lead down the side of the tree to the forest floor."
+        },
+        "cracked": {
+          "look": "Looking down the trunk, you see a plank hanging by a single nail."
+        },
+        "broken": {
+          "room": "The planks leading down the tree have snapped off partway.",
+          "look": "The lowest planks are gone. You could still get down, but you would have to drop the last stretch.",
+          "on": {
+            "down": {
+              "say": "You climb down as far as you can, then drop the last stretch and land hard.",
+              "others": "{name} climbs down as far as the planks go, then drops out of sight.",
+              "damage": [1, 6]
+            }
+          }
+        }
+      }
+    }
+  ]
+}

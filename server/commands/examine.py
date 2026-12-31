@@ -615,6 +615,13 @@ class ExamineCommand(Command):
                 await describe_ally(ctx, ally)
                 return CommandResult.ok()
 
+        # Something in the room's own description that can change (scenery/).
+        from scenery import look_text
+        text = look_text(ctx, target)
+        if text is not None:
+            await ctx.send(text)
+            return CommandResult.ok()
+
         await ctx.send("You either spelled it wrong, or are seeing things..")
         await ctx.send('', tip(ctx, 'Examine Tip', "'X' examines everything you carry and everything here."))
         return CommandResult.ok()
