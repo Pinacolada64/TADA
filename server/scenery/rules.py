@@ -51,15 +51,55 @@ def look_text(ctx, target: str) -> str | None:
     return None
 
 
-def _hurt(player, damage: list[int]) -> int:
-    """Take a random amount of hit points off *player*; return how many.
-    Never the last one: scenery can hurt you, but not kill you."""
-    before = int(getattr(player, 'hit_points', 0) or 0)
+def _hurt(someone, damage: list[int]) -> int:
+    """Take a random amount of hit points off a player or an ally; return
+    how many. Never the last one: scenery can hurt you, but not kill you."""
+    before = int(getattr(someone, 'hit_points', 0) or 0)
     lost = max(0, min(random.randint(*damage), before - 1))
     if lost:
-        player.hit_points = before - lost
-        player.unsaved_changes = True
+        someone.hit_points = before - lost
     return lost
+
+
+def _points(lost: int) -> str:
+    return f'{lost} hit point{"" if lost == 1 else "s"}'
+
+
+async def _happens_to_player(ctx, rule: dict) -> None:
+    from room_notices import notify
+    if rule.get('say'):
+        await ctx.send(rule['say'])
+    if rule.get('others'):
+        await notify(ctx, rule['others'].format(name=ctx.player.name))
+    if rule.get('damage'):
+        lost = _hurt(ctx.player, rule['damage'])
+        if lost:
+            ctx.player.unsaved_changes = True
+            await ctx.send(f'(You lose {_points(lost)}.)')
+
+
+async def _happens_to_climber(ctx, rule: dict, climber) -> None:
+    """The leader is flying, and *climber* (flight.Climber) is the one the
+    planks crack under. The leader reads what everyone else does."""
+    from room_notices import notify_except
+    if rule.get('others'):
+        text = rule['others'].format(name=climber.name)
+        await ctx.send(text)
+        await notify_except(ctx, [text], [climber.ctx.client] if climber.ctx else [])
+    if climber.ctx:
+        # a follower who is playing: it happens to them, in their words
+        if rule.get('say'):
+            await climber.ctx.send(rule['say'])
+        if rule.get('damage'):
+            lost = _hurt(climber.ctx.player, rule['damage'])
+            if lost:
+                climber.ctx.player.unsaved_changes = True
+                await climber.ctx.send(f'(You lose {_points(lost)}.)')
+    elif climber.ally and rule.get('damage'):
+        lost = _hurt(climber.ally, rule['damage'])
+        if lost:
+            ctx.player.unsaved_changes = True    # allies are saved with their leader
+            await ctx.send(f'({climber.name} loses {_points(lost)}.)')
 
 
 async def before_move(ctx, direction: str, *, level: int, room_no: int) -> bool:
@@ -69,26 +109,30 @@ async def before_move(ctx, direction: str, *, level: int, room_no: int) -> bool:
     stopped, so is everyone following them.
     """
     from base_classes import compass_txts
-    from room_notices import notify
+    from flight import flight_of
+    from room_notices import names_phrase
 
     way = compass_txts.get(direction, direction).lower()
+    flight = flight_of(ctx)
     for obj in _objects_in(ctx.server, level, room_no):
         rule = (_state_of(obj).get('on') or {}).get(way)
-        if rule and rule.get('fly_past') and getattr(ctx, 'flying', False) is True:
-            continue   # nobody climbing, nothing to break (commands/fly.py)
-        if not rule or random.randint(1, 100) > rule.get('chance', 100):
+        if not rule:
+            continue
+        flying_past = flight is not None and bool(rule.get('fly_past'))
+        if flying_past and not flight.climbers:
+            continue   # nobody climbing, nothing to break
+        if random.randint(1, 100) > rule.get('chance', 100):
             continue
         if 'become' in rule:
             set_state(obj, rule['become'])
-        if rule.get('say'):
-            await ctx.send(rule['say'])
-        if rule.get('others'):
-            await notify(ctx, rule['others'].format(name=ctx.player.name))
-        if rule.get('damage'):
-            lost = _hurt(ctx.player, rule['damage'])
-            if lost:
-                await ctx.send(f'(You lose {lost} hit point{"" if lost == 1 else "s"}.)')
+        if flying_past:
+            await _happens_to_climber(ctx, rule, random.choice(flight.climbers))
+        else:
+            await _happens_to_player(ctx, rule)
         if rule.get('stop'):
+            if flying_past:
+                await ctx.send(f"You won't leave {names_phrase(flight.climber_names)} behind, "
+                               'so you land again.')
             log.debug('%s stopped by %s going %s', ctx.player.name, obj.key, way)
             return False
     return True

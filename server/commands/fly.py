@@ -5,38 +5,15 @@ Pixie fly). Flying is an ordinary move (commands/movement.py does the
 work), except that scenery marked "fly_past" can't get in the way: broken
 planks don't matter to someone who isn't climbing them (scenery/rules.py).
 
-Flying is for the whole party or nobody (Ryan's rule, see the `can_fly`
-entry in TODO.md): if an ally or a follower can't fly, the player can't
-leave them behind.
+Everyone in the party goes the way they can (Ryan's design): a Pixie
+leading allies or followers flies while they climb or follow behind, and
+the planks can still break under them. See flight.py.
 """
-from base_classes import PlayerRace
 from commands.base_command import Command, CommandResult, Mode
 from commands.help import Help, HelpCategory
 from commands.movement import MoveCommand
+from flight import can_fly, plan_flight
 from network_context import GameContext
-
-_FLYING_RACES = {PlayerRace.PIXIE}
-
-
-def can_fly(player) -> bool:
-    return getattr(player, 'char_race', None) in _FLYING_RACES
-
-
-def grounded_companions(ctx) -> tuple[list[str], list[str]]:
-    """(allies, followers): names of everyone going along who can't fly.
-
-    No ally can fly yet. Logged-off or unconscious followers are carried,
-    and a Pixie can't lift anyone, so they count too.
-    """
-    import guild_follow
-    from bar.allies import owned_allies
-    allies = [ally.name for ally in owned_allies(ctx.player)]
-    group = guild_follow.gather_group(
-        ctx, from_level=int(getattr(ctx.player, 'map_level', 1) or 1),
-        from_room=int(getattr(ctx.client, 'room', 1) or 1))
-    flyers = {fctx.player.name for fctx in group.moving if can_fly(fctx.player)}
-    awake = [name for name in group.following if name not in flyers]
-    return allies, awake + group.unconscious
 
 
 class FlyCommand(Command):
@@ -50,8 +27,9 @@ class FlyCommand(Command):
         summary     = 'Fly in a direction, if you have wings.',
         description = (
             'Pixies can fly instead of walking or climbing, which keeps them '
-            'clear of trouble underfoot. Everyone with you has to be able to '
-            'fly too: you can\'t leave allies or followers behind.'
+            'clear of trouble underfoot. Allies and followers without wings '
+            'climb or follow behind you. If they can\'t get through, you '
+            'don\'t leave them behind.'
         ),
         category = HelpCategory.MOVEMENT,
         usage    = [('fly <direction>', 'Fly up, down, north, south, east or west.')],
@@ -68,17 +46,14 @@ class FlyCommand(Command):
             await ctx.send('Fly where? Try |command|FLY UP|reset|.')
             return CommandResult.fail('No direction.', error='no_direction')
 
-        from room_notices import names_phrase
-        allies, followers = grounded_companions(ctx)
-        if allies or followers:
-            await ctx.send(f"{names_phrase(allies + followers)} can't fly, "
-                           "and you can't leave them behind.")
-            if followers and not allies:
-                await ctx.send('Type |command|STAY|reset| first if you want to go alone.')
-            return CommandResult.fail(error='party_cannot_fly')
+        flight = plan_flight(ctx)
+        if flight.carried and not flight.climbers:
+            from room_notices import names_phrase
+            await ctx.send(f"You can't lift {names_phrase(flight.carried)} off the ground.")
+            return CommandResult.fail(error='too_heavy')
 
-        ctx.flying = True
+        ctx.flying = flight
         try:
             return await MoveCommand().execute(ctx, *positional)
         finally:
-            ctx.flying = False
+            ctx.flying = None

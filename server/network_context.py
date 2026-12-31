@@ -158,8 +158,8 @@ class GameContext(BaseContext):
 
     _prompt: str = field(default='> ', repr=False)
 
-    # True only while a FLY command is moving the player (commands/fly.py).
-    flying = False
+    # A flight.Flight, only while a FLY command is moving the player.
+    flying = None
 
     # --- Per-turn output buffering (see flush_turn) -----------------------
     # send() accumulates a turn's output here instead of sending each call

@@ -17,6 +17,8 @@ Checks:
   E  a Pixie (botplain, with the race changed) flies past the broken
      planks both ways, unhurt; botansi, who isn't one, can't
   D  a day later (the saved time is moved back) they are mended
+  F  a Pixie flies while an ally climbs behind: a cracked plank snaps
+     under the ally, and after that neither gets up
 
 Usage:
     .venv/bin/python tools/bot_scenery_planks.py [--port 34228] [--keep-dir]
@@ -31,6 +33,7 @@ import json
 import shutil
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 _SERVER_DIR = Path(__file__).resolve().parent.parent
@@ -122,10 +125,10 @@ async def fly_past(port: int) -> None:
     log('\n== E: a Pixie flies past the broken planks')
     seen = await say_to_game(pixie, 'fly up')
     check('E FLY UP reaches the settlement',
-          'spread your wings and fly up' in seen and 'PHANATON' in seen, seen)
+          'You fly up.' in seen and 'PHANATON' in seen, seen)
     seen = await say_to_game(pixie, 'fly down')
     check('E FLY DOWN is a soft landing',
-          'fly down' in seen and 'You lose' not in seen and 'Splintered stubs' in seen, seen)
+          'You fly down.' in seen and 'You lose' not in seen and 'Splintered stubs' in seen, seen)
     heard = joined(await watcher.settle(0.4))
     check('E the watcher sees it', 'botplain flies up.' in heard, heard)
     seen = await say_to_game(watcher, 'fly up')
@@ -141,6 +144,41 @@ async def mended(port: int) -> None:
     room = await say_to_game(climber, 'look')
     check('D the planks are mended', 'A series of rickety wooden planks' in room, room)
     await climber.quit()
+
+
+async def lead_the_way(port: int) -> None:
+    pixie, watcher = Bot('botplain', 'P'), Bot('botansi', 'A')
+    await log_in(port, pixie, watcher)
+    log('\n== F: a Pixie flies while an ally climbs')
+    # with a cracked plank, about 1 climb in 3 falls
+    climbed, seen = '', ''
+    for _ in range(60):
+        seen = await say_to_game(pixie, 'fly up')
+        if 'tumbles to the ground' in seen:
+            break
+        climbed = seen
+        await say_to_game(pixie, 'fly down')
+    if climbed:   # skipped when the very first climb falls
+        check('F the ally climbs behind', 'You fly up, while BILBO climbs behind you.' in climbed,
+              climbed)
+    check('F the plank snaps under the ally',
+          'BILBO tumbles to the ground' in seen and 'BILBO loses' in seen
+          and "You won't leave BILBO behind" in seen and 'PHANATON' not in seen, seen)
+    heard = joined(await watcher.settle(0.4))
+    check('F the watcher sees it', 'BILBO tumbles to the ground' in heard, heard)
+    seen = await say_to_game(pixie, 'fly up')
+    check('F broken planks stop them both', "BILBO jumps for the first plank" in seen
+          and 'PHANATON' not in seen, seen)
+    for bot in (pixie, watcher):
+        await bot.quit()
+
+
+def party_of_bilbo() -> list:
+    from bar.ally_data import Ally, AllyStatus
+    from party import Party
+    bilbo = Ally('BILBO', 'm', 9, 4)
+    bilbo.status, bilbo.owner, bilbo.hit_points = AllyStatus.SERVANT, 'botplain', 40
+    return Party([bilbo]).to_json()
 
 
 def main() -> int:
@@ -175,6 +213,11 @@ def main() -> int:
         saved['8/5/planks']['since'] -= 24 * 3600
         state_file.write_text(json.dumps(saved))
         run(mended)
+        for name in ('botplain', 'botansi'):
+            edit_save(save_dir, name, map_level=8, map_room=GROUND)
+        edit_save(save_dir, 'botplain', party=party_of_bilbo())
+        state_file.write_text(json.dumps({'8/5/planks': {'state': 'cracked', 'since': time.time()}}))
+        run(lead_the_way)
     finally:
         (save_dir / 'bot_scenery_planks.log').write_text('\n'.join(transcript) + '\n')
         if args.keep_dir:

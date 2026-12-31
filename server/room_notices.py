@@ -73,17 +73,14 @@ def _mover(player) -> tuple[str, bool]:
     return f'{name} and {their} party', True
 
 
-def departure_line(player, direction: str, *, flying: bool = False) -> str | None:
-    """'Ryan moves north.' / 'Ryan and his party move up.' / 'Tink flies
-    up.' None for a direction this doesn't know (nothing is said then)."""
+def departure_line(player, direction: str) -> str | None:
+    """'Ryan moves north.' / 'Ryan and his party move up.' None for a
+    direction this doesn't know (nothing is said then)."""
     direction = _dir(direction)
     if direction is None:
         return None
     subject, plural = _mover(player)
-    if flying:
-        verb = 'fly' if plural else 'flies'
-    else:
-        verb = 'move' if plural else 'moves'
+    verb = 'move' if plural else 'moves'
     return f'{subject} {verb} {compass_txts[direction].lower()}.'
 
 
@@ -166,6 +163,26 @@ def group_arrival_line(player, direction: str, following) -> str | None:
         return f'{subject} {verb} from {side}, with {names_phrase(following)} following.'
     return (f'{subject} {verb} from the {compass_txts[came_from].lower()}, '
             f'with {names_phrase(following)} following.')
+
+
+def flight_line(direction: str, flyers, climbers, *, leader: str | None = None) -> str | None:
+    """'You fly up, while Frodo and Sam climb behind you.' -- what a flying
+    leader reads (flight.py). With *leader*, their name, it's what the room
+    reads: 'Tink flies up, while Frodo climbs behind.' *flyers* are the
+    others with wings."""
+    direction = _dir(direction)
+    if direction is None:
+        return None
+    flying = [leader or 'You', *flyers]
+    verb = 'flies' if leader and not flyers else 'fly'
+    line = f'{names_phrase(flying)} {verb} {_way(direction)}'
+    if climbers:
+        walk = 'climb' if direction in ('u', 'd') else 'follow'
+        s = 's' if len(climbers) == 1 else ''
+        line += f', while {names_phrase(climbers)} {walk}{s} behind'
+        if not leader:
+            line += ' you'
+    return line + '.'
 
 
 def carry_line(player, unconscious) -> str | None:

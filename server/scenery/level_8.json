@@ -41,6 +41,7 @@
             "up": {
               "fly_past": true,
               "say": "The first plank is well out of your reach.",
+              "others": "{name} jumps for the first plank, but can't reach it.",
               "stop": true
             }
           },

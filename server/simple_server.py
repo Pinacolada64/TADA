@@ -1313,8 +1313,6 @@ class Server:
         if vehicle_flavor:
             await ctx.send(vehicle_flavor)
 
-        flying = getattr(ctx, 'flying', False) is True    # commands/fly.py
-
         if not self.game_map.get_room(target_level, int(dest)):
             # Exit data points at a room number with no actual data behind
             # it (see MECHANICS.md's "Flee / Travel" section -- e.g. level 3
@@ -1330,9 +1328,6 @@ class Server:
             await ctx.send(random.choice(_BLOCKED_ROOM_MESSAGES))
             logging.debug('EXIT (blocked, no room data) direction=%r dest=%r', direction, dest)
             return
-
-        if flying:
-            await ctx.send(f'You spread your wings and fly {compass_txts[direction].lower()}.')
 
         self._leave_combat_on_move(ctx, room_no)
         ctx.player.slain_here = None    # a re_animates kill gets back up behind you
@@ -1355,12 +1350,26 @@ class Server:
         # silently, so the leader's own view of the new room lists them.
         import guild_follow
         from room_notices import (arrival_line, carry_line, departure_line,
-                                  group_arrival_line, group_departure_line,
+                                  flight_line, group_arrival_line, group_departure_line,
                                   leader_departure_line, notify, notify_except,
                                   you_carry_line)
         group = guild_follow.gather_group(ctx, from_level=level, from_room=int(room_no))
         await guild_follow.lose_track(ctx, group)
-        if group:
+        # A flying Pixie: those without wings climb or follow behind
+        # (flight.py), and one of them carries anyone who's unconscious.
+        from flight import flight_of
+        flight = flight_of(ctx)
+        carrier = flight.climbers[0] if flight and flight.climbers else ctx.player
+        if flight:
+            await ctx.send(flight_line(direction, flight.flyers, flight.climber_names))
+            carrying = carry_line(carrier, group.unconscious)
+            if carrying:
+                await ctx.send(carrying)
+            await notify_except(ctx, [flight_line(direction, flight.flyers, flight.climber_names,
+                                                  leader=ctx.player.name),
+                                      carrying],
+                                group.clients)
+        elif group:
             for line in (leader_departure_line(direction, group.following),
                          you_carry_line(group.unconscious)):
                 if line:
@@ -1369,14 +1378,14 @@ class Server:
                                       carry_line(ctx.player, group.unconscious)],
                                 group.clients)
         else:
-            await notify(ctx, departure_line(ctx.player, direction, flying=flying))
+            await notify(ctx, departure_line(ctx.player, direction))
         guild_follow.relocate_followers(ctx, group, from_room=int(room_no),
                                         to_level=target_level, to_room=int(dest))
 
         async def announce_arrival():
             if group:
                 await notify_except(ctx, [group_arrival_line(ctx.player, direction, group.following),
-                                          carry_line(ctx.player, group.unconscious)],
+                                          carry_line(carrier, group.unconscious)],
                                     group.clients)
             else:
                 await notify(ctx, arrival_line(ctx.player, direction))

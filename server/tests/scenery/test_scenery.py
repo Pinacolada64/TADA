@@ -11,6 +11,8 @@ from unittest.mock import AsyncMock, patch
 import net_common
 import scenery
 from base_classes import Map, Room
+from bar.ally_data import Ally
+from flight import Climber, Flight
 from scenery import state
 from scenery.data import load_level, load_scenery
 
@@ -121,7 +123,7 @@ class TestPlanks(SceneryCase):
             for room_no, way in ((5, 'u'), (252, 'd')):
                 with self.subTest(state=name, way=way):
                     ctx = self.ctx(room_no)
-                    ctx.flying = True
+                    ctx.flying = Flight()
                     self.assertTrue(await self.go(ctx, way))   # no dice rolled
                     ctx.send.assert_not_awaited()
                     self.assertEqual(ctx.player.hit_points, 20)
@@ -131,9 +133,40 @@ class TestPlanks(SceneryCase):
         planks = _planks(5, self.server)
         del planks.states['sound']['on']['up']['fly_past']
         ctx = self.ctx(5)
-        ctx.flying = True
+        ctx.flying = Flight()
         await self.go(ctx, 'u', 1)
         self.assertIn('A plank cracks', self.sent(ctx))
+
+    async def test_an_ally_climbing_behind_a_pixie_can_fall(self):
+        state.set_state(_planks(5, self.server), 'cracked')
+        ctx, bilbo = self.ctx(5), Ally('BILBO', 'm', 9, 4)
+        bilbo.hit_points = 10
+        ctx.flying = Flight(climbers=[Climber('BILBO', ally=bilbo)])
+        self.assertFalse(await self.go(ctx, 'u', 33, 4))
+        self.assertEqual((bilbo.hit_points, ctx.player.hit_points), (6, 20))
+        self.assertTrue(ctx.player.unsaved_changes)
+        seen = self.sent(ctx)
+        self.assertIn('A plank snaps, and BILBO tumbles to the ground!', seen)
+        self.assertIn('(BILBO loses 4 hit points.)', seen)
+        self.assertIn("You won't leave BILBO behind", seen)
+        self.assertNotIn('you tumble', seen)
+
+    async def test_a_follower_climbing_behind_a_pixie_can_fall(self):
+        state.set_state(_planks(5, self.server), 'cracked')
+        ctx, sam = self.ctx(5), self.ctx(5, hit_points=9)
+        ctx.flying = Flight(climbers=[Climber('Sam', ctx=sam)])
+        self.assertFalse(await self.go(ctx, 'u', 33, 4))
+        self.assertEqual((sam.player.hit_points, ctx.player.hit_points), (5, 20))
+        self.assertIn('you tumble to the ground', self.sent(sam))
+        self.assertIn('(You lose 4 hit points.)', self.sent(sam))
+        self.assertIn('Sam tumbles', self.sent(ctx))
+
+    async def test_a_logged_off_follower_is_not_hurt(self):
+        state.set_state(_planks(252, self.server), 'broken')
+        ctx = self.ctx(252)
+        ctx.flying = Flight(climbers=[Climber('Sam')])
+        self.assertTrue(await self.go(ctx, 'd', 100))
+        self.assertIn('Sam climbs down', self.sent(ctx))
 
     async def test_other_directions_are_left_alone(self):
         state.set_state(_planks(5, self.server), 'broken')
