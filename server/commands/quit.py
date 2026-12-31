@@ -75,6 +75,11 @@ class QuitCommand(Command):
         summary  = 'Quit the game and disconnect.',
         category = HelpCategory.GENERAL,
         usage    = [('quit', 'Save your character and disconnect.')],
+        notes    = [
+            'Leaving does you good if you are run down. You get back up to 2 '
+            'points each of hit points (under 20), Strength and Energy '
+            '(under 10), and Wisdom and Intelligence (under 7).',
+        ],
     )
 
     async def execute(self, ctx, *args) -> CommandResult:

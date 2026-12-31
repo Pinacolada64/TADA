@@ -28,6 +28,13 @@ class EatCommand(Command):
             ('eat',         'List carried food and choose one'),
             ('eat <name>',  'Eat the food matching name'),
         ],
+        notes    = [
+            'The better the food, the more it fills you, and the more '
+            'Strength it gives back: up to 18, or 22 for an Ogre. Druids '
+            'get a little extra.',
+            "You can't eat on a full stomach, unless you're weak.",
+        ],
+        see_also = ['drink', 'rest'],
     )
 
     async def execute(self, ctx: GameContext, *args) -> CommandResult:

@@ -382,7 +382,7 @@ class GetCommand(Command):
 
     help = Help(
         summary  = 'Pick up an item from the room.',
-        category = HelpCategory.GENERAL,
+        category = HelpCategory.INTERACTION,
         usage    = [
             ('get',        'List items in the room'),
             ('get <name>', 'Pick up a specific item by name'),
@@ -395,6 +395,8 @@ class GetCommand(Command):
             ('get sword',  'Naming an item (a partial match works) picks it up directly. '
                             'Worth EXAMINEing first if you suspect it might be cursed -- '
                             'GET on a cursed item unexamined carries a real penalty.'),
+            ('get rope',   'Also takes down a rope you tied or shot somewhere yourself '
+                            '(see |command|TIE|reset| and |command|SHOOT|reset|).'),
         ],
     )
 

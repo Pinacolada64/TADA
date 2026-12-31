@@ -38,6 +38,7 @@ class DrinkCommand(Command):
             'Cheap drinks quench thirst less effectively -- a pricier '
             'beverage restores more than a couple sips of tea.',
         ],
+        see_also = ['eat', 'rest'],
     )
 
     async def execute(self, ctx: GameContext, *args) -> CommandResult:

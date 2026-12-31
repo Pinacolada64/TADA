@@ -242,7 +242,8 @@ class ConnectCommand(Command):
             "Authenticates you and drops you into the game world.  "
             "Guest sessions are temporary and do not persist between connections.  "
             "The guest name increments automatically ('Guest 1', 'Guest 2', …) "
-            "based on how many guests are already online."
+            "based on how many guests are already online.  "
+            "Guests play a Human Fighter, with a sword, a shield and armor."
         ),
         category = HelpCategory.AUTHENTICATION,
         usage    = [

@@ -515,7 +515,7 @@ class ExamineCommand(Command):
             "roll succeeds, though, re-examining the same item just tells "
             "you it's already been examined instead of re-rolling."
         ),
-        category = HelpCategory.MOVEMENT,
+        category = HelpCategory.INTERACTION,
         usage    = [
             ('examine',          'Examine everything you carry and everything here.'),
             ('x',                'Shorthand for examine.'),

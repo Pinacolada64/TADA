@@ -379,7 +379,7 @@ class UseCommand(Command):
 
     help = Help(
         summary  = 'Use an item from your inventory.',
-        category = HelpCategory.GENERAL,
+        category = HelpCategory.INTERACTION,
         usage    = [
             ('use',          'List usable items and choose one'),
             ('use <name>',   'Use the item matching name'),

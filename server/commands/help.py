@@ -1120,7 +1120,7 @@ register_topic(
 )
 
 register_topic(
-    "guilds", "guild",
+    "guilds", "guild", "guildmaster", "guildmasters",
     help_obj=Help(
         summary="Guilds: Civilian, Iron Fist, Sword, Claw, or Outlaw",
         description=(
@@ -1142,7 +1142,9 @@ register_topic(
             "separate from which guild you're in -- it controls whether "
             "you're willing to tag along when a fellow guild member says "
             "|command|FOLLOW ME|reset|, not membership itself. A leader's |command|STAY|reset| (or "
-            "logging off) leaves their followers where they stand."
+            "logging off) leaves their followers where they stand.\n\n"
+            "The Iron Fist, the Sword and the Claw each have a Guildmaster. "
+            "To see who yours is, choose G in your guild's headquarters."
         ),
         category=HelpCategory.CONCEPT,
         usage=[
@@ -1197,10 +1199,12 @@ register_topic(
             "certain rooms -- rather than a compass exit to a specific "
             "room, it's a connection that can route you into the "
             "Shoppe or to a real staircase destination on the same "
-            "level, depending on the room."
+            "level, depending on the room.\n\n"
+            "In the Inn and the Healer's Den, both in the Shoppe, you can "
+            "see who else is there, and |command|SAY|reset| talks to them."
         ),
         category=HelpCategory.CONCEPT,
-        see_also=["rooms", "guilds"],
+        see_also=["rooms", "guilds", "inn", "healer", "pawnshop"],
         admin_notes=[
             "bar/main.py, shoppe/main.py, shoppe/elevator.py, "
             "annex/main.py, guild_hq/main.py. A room's exits dict can "
@@ -1366,7 +1370,7 @@ register_topic(
             "over the top of a short monster entirely. "
             "A Saddle and Horse Armor, bought at Jake's Stable and then "
             "USEd on your horse, equip it for that fight -- and enough "
-            "gold buys Train Horse, which upgrades an equipped horse to "
+            "silver buys Train Horse, which upgrades an equipped horse to "
             "Elite. A skittish horse can also bolt a few rooms away if "
             "startled -- MOUNT re-catches it once you track it down -- "
             "but Combat training halves that risk and Elite training "
@@ -1455,7 +1459,7 @@ register_topic(
         description=(
             "The Shoppe's Pawn Shop buys back nearly any item you're "
             "carrying for quick cash -- a handy way to convert loot "
-            "you don't need into gold without hunting down a "
+            "you don't need into silver without hunting down a "
             "specialty buyer. A couple of quest-tier treasures are too "
             "valuable for the pawnbroker to touch and are refused "
             "outright.\n\n"
@@ -1477,6 +1481,54 @@ register_topic(
             "(session-only, _STOCK_CAP=30, oldest evicted first), sold "
             "back at _BUY_MARKUP (×40) -- no SPUR precedent for buy-back, "
             "this port's own addition.",
+        ],
+    ),
+)
+
+register_topic(
+    "inn", "innkeeper",
+    help_obj=Help(
+        summary="The Inn: a night's rest, food and drink",
+        description=(
+            "The Inn is in the Shoppe. Type INN at the Shoppe's own menu "
+            "to go in.\n\n"
+            "A room costs 100 silver. It brings your Strength up to 25, and "
+            "gives back up to 14 hit points, but no higher than 25 plus "
+            "your level (27 plus your level for an Ogre). You sleep until "
+            "you next log in, so taking a room ends your session. You can "
+            "do it once a day.\n\n"
+            "The Innkeeper sells the same food and drink as the General "
+            "Store."
+        ),
+        category=HelpCategory.CONCEPT,
+        notes=[
+            "Out in the dungeon, |command|REST|reset| and "
+            "|command|EAT|reset| give back a little Strength for free.",
+        ],
+        see_also=["healer", "rest", "eat", "virtualareas"],
+        admin_notes=[
+            "shoppe/inn.py (v3.0 SPUR.INNS.S's inn section). Once a day: "
+            "'INN' in player.once_per_day.",
+        ],
+    ),
+)
+
+register_topic(
+    "healer", "healer's den", "healers den",
+    help_obj=Help(
+        summary="The Healer's Den: pay to have your wounds healed",
+        description=(
+            "The Healer's Den is in the Shoppe. Type HEALER at the "
+            "Shoppe's own menu to go in.\n\n"
+            "The healer charges 25 silver for each hit point, up to 25 plus "
+            "your level (27 plus your level for an Ogre). Have everything "
+            "healed at once, or say no and choose how many hit points to "
+            "buy."
+        ),
+        category=HelpCategory.CONCEPT,
+        see_also=["inn", "rest", "virtualareas"],
+        admin_notes=[
+            "shoppe/healer.py (v3.0 SPUR.INNS.S's healer section).",
         ],
     ),
 )

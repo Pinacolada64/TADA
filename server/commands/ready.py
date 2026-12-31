@@ -200,6 +200,14 @@ class ReadyCommand(Command):
                                "the weapon) to have them wield it; pick it again to "
                                "have them repack it."),
         ],
+        notes    = [
+            'You put your weapon away when you leave the game, so ready it '
+            'again each time you come back.',
+            'If your Strength falls under 4 in a fight, you are too weak to '
+            'hold on to your weapon. |command|EAT|reset| or '
+            '|command|REST|reset| to get some back.',
+            'A bow or a sling needs ammunition. Olly sells it in the Shoppe.',
+        ],
         see_also = ['combat', 'weaponclass', 'basedamage', 'easeofuse', 'weaponaffinity'],
     )
 
