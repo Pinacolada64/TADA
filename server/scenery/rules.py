@@ -74,6 +74,8 @@ async def before_move(ctx, direction: str, *, level: int, room_no: int) -> bool:
     way = compass_txts.get(direction, direction).lower()
     for obj in _objects_in(ctx.server, level, room_no):
         rule = (_state_of(obj).get('on') or {}).get(way)
+        if rule and rule.get('fly_past') and getattr(ctx, 'flying', False) is True:
+            continue   # nobody climbing, nothing to break (commands/fly.py)
         if not rule or random.randint(1, 100) > rule.get('chance', 100):
             continue
         if 'become' in rule:

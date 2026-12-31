@@ -115,6 +115,26 @@ class TestPlanks(SceneryCase):
             self.assertEqual(ctx.player.hit_points, 1)
         self.assertNotIn('You lose', self.sent(ctx))
 
+    async def test_flying_misses_the_planks_altogether(self):
+        for name in ('sound', 'cracked', 'broken'):
+            state.set_state(_planks(5, self.server), name)
+            for room_no, way in ((5, 'u'), (252, 'd')):
+                with self.subTest(state=name, way=way):
+                    ctx = self.ctx(room_no)
+                    ctx.flying = True
+                    self.assertTrue(await self.go(ctx, way))   # no dice rolled
+                    ctx.send.assert_not_awaited()
+                    self.assertEqual(ctx.player.hit_points, 20)
+            self.assertEqual(state.current_state(_planks(5, self.server)), name)
+
+    async def test_flying_does_not_beat_every_obstacle(self):
+        planks = _planks(5, self.server)
+        del planks.states['sound']['on']['up']['fly_past']
+        ctx = self.ctx(5)
+        ctx.flying = True
+        await self.go(ctx, 'u', 1)
+        self.assertIn('A plank cracks', self.sent(ctx))
+
     async def test_other_directions_are_left_alone(self):
         state.set_state(_planks(5, self.server), 'broken')
         self.assertTrue(await self.go(self.ctx(5), 's'))
@@ -187,6 +207,7 @@ class TestMistakes(unittest.TestCase):
             ({'name': 'x', 'same_as': '2/door', 'states': {'open': {}}}, 'no such state'),
             ({'name': 'x', 'words': 'door', 'states': {'a': {}}}, 'must be a list'),
             ({'name': 'x', 'states': {'a': {'look': 5}}}, '"look" must be text'),
+            (rule(fly_past='yes'), '"fly_past" must be true or false'),
             (rule(say=['Ow!']), '"say" must be text'),
             ({'name': 'x'}, 'no "states"'),
             ({'states': {'a': {}}}, 'no "name"'),

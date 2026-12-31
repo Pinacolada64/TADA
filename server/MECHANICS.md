@@ -1653,6 +1653,9 @@ New in TADA, no SPUR precedent.
   `server/scenery/README.md`.
 - ✅ **State is shared and saved** — the same for every player, kept across restarts in
   `run/server/scenery_state.json`. An object can mend itself after a number of hours.
+- ✅ **FLY** (`commands/fly.py`) — Pixies can FLY in any direction. It's an ordinary move, except that
+  scenery rules marked `fly_past` don't apply, so a Pixie gets past broken planks. The whole party has
+  to be able to fly: allies and non-Pixie followers keep the player on the ground.
 - ✅ **The planks** (level 8 rooms 5 and 252) — climbing has a 10% chance to crack one; a cracked one
   has a 33% chance to snap (1-6 hit points, never fatal). Broken planks block the way up, and cost a
   1-6 hit point drop on the way down. The Phanatons mend them 24 hours after they crack or break.

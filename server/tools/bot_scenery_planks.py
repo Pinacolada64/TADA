@@ -14,6 +14,8 @@ Checks:
      description, LOOK, hit points and what botansi sees all follow
   B  after a restart the planks are still broken, and the way up is shut
   C  from the top, going down still works, and hurts
+  E  a Pixie (botplain, with the race changed) flies past the broken
+     planks both ways, unhurt; botansi, who isn't one, can't
   D  a day later (the saved time is moved back) they are mended
 
 Usage:
@@ -114,6 +116,24 @@ async def still_broken(port: int) -> None:
         await bot.quit()
 
 
+async def fly_past(port: int) -> None:
+    pixie, watcher = Bot('botplain', 'P'), Bot('botansi', 'A')
+    await log_in(port, pixie, watcher)
+    log('\n== E: a Pixie flies past the broken planks')
+    seen = await say_to_game(pixie, 'fly up')
+    check('E FLY UP reaches the settlement',
+          'spread your wings and fly up' in seen and 'PHANATON' in seen, seen)
+    seen = await say_to_game(pixie, 'fly down')
+    check('E FLY DOWN is a soft landing',
+          'fly down' in seen and 'You lose' not in seen and 'Splintered stubs' in seen, seen)
+    heard = joined(await watcher.settle(0.4))
+    check('E the watcher sees it', 'botplain flies up.' in heard, heard)
+    seen = await say_to_game(watcher, 'fly up')
+    check("E nobody else can", 'You flap your arms' in seen, seen)
+    for bot in (pixie, watcher):
+        await bot.quit()
+
+
 async def mended(port: int) -> None:
     climber = Bot('botplain', 'P')
     await log_in(port, climber)
@@ -149,6 +169,8 @@ def main() -> int:
         run(break_them)
         edit_save(save_dir, 'botansi', map_level=8, map_room=TREE)
         run(still_broken)
+        edit_save(save_dir, 'botplain', char_race='Pixie')
+        run(fly_past)
         saved = json.loads(state_file.read_text())
         saved['8/5/planks']['since'] -= 24 * 3600
         state_file.write_text(json.dumps(saved))

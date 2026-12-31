@@ -158,6 +158,9 @@ class GameContext(BaseContext):
 
     _prompt: str = field(default='> ', repr=False)
 
+    # True only while a FLY command is moving the player (commands/fly.py).
+    flying = False
+
     # --- Per-turn output buffering (see flush_turn) -----------------------
     # send() accumulates a turn's output here instead of sending each call
     # immediately, so the "-- More --" pagination decision is made once

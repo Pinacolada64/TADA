@@ -73,14 +73,17 @@ def _mover(player) -> tuple[str, bool]:
     return f'{name} and {their} party', True
 
 
-def departure_line(player, direction: str) -> str | None:
-    """'Ryan moves north.' / 'Ryan and his party move up.' None for a
-    direction this doesn't know (nothing is said then)."""
+def departure_line(player, direction: str, *, flying: bool = False) -> str | None:
+    """'Ryan moves north.' / 'Ryan and his party move up.' / 'Tink flies
+    up.' None for a direction this doesn't know (nothing is said then)."""
     direction = _dir(direction)
     if direction is None:
         return None
     subject, plural = _mover(player)
-    verb = 'move' if plural else 'moves'
+    if flying:
+        verb = 'fly' if plural else 'flies'
+    else:
+        verb = 'move' if plural else 'moves'
     return f'{subject} {verb} {compass_txts[direction].lower()}.'
 
 

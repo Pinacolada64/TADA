@@ -1313,6 +1313,8 @@ class Server:
         if vehicle_flavor:
             await ctx.send(vehicle_flavor)
 
+        flying = getattr(ctx, 'flying', False) is True    # commands/fly.py
+
         if not self.game_map.get_room(target_level, int(dest)):
             # Exit data points at a room number with no actual data behind
             # it (see MECHANICS.md's "Flee / Travel" section -- e.g. level 3
@@ -1328,6 +1330,9 @@ class Server:
             await ctx.send(random.choice(_BLOCKED_ROOM_MESSAGES))
             logging.debug('EXIT (blocked, no room data) direction=%r dest=%r', direction, dest)
             return
+
+        if flying:
+            await ctx.send(f'You spread your wings and fly {compass_txts[direction].lower()}.')
 
         self._leave_combat_on_move(ctx, room_no)
         ctx.player.slain_here = None    # a re_animates kill gets back up behind you
@@ -1364,7 +1369,7 @@ class Server:
                                       carry_line(ctx.player, group.unconscious)],
                                 group.clients)
         else:
-            await notify(ctx, departure_line(ctx.player, direction))
+            await notify(ctx, departure_line(ctx.player, direction, flying=flying))
         guild_follow.relocate_followers(ctx, group, from_room=int(room_no),
                                         to_level=target_level, to_room=int(dest))
 
