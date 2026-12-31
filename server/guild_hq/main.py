@@ -610,6 +610,7 @@ _HELP_TEXT = (
     ('W', "Store or retrieve a weapon from the shared weapons box (holds "
           "one weapon at a time; Lurch won't take Excalibur)."),
     ('T', 'See what share of the map your guild currently holds.'),
+    ('G', 'See who the Guildmaster is.'),
     ('Q', 'Leave the guild hall.'),
 )
 
@@ -651,8 +652,13 @@ async def _help(ctx: GameContext, player, state: dict, info: dict) -> None:
 # ---------------------------------------------------------------------------
 
 def _can_manage_bans(player) -> bool:
-    from flags import PlayerFlags
-    return bool(player.query_flag(PlayerFlags.ADMIN) or player.query_flag(PlayerFlags.DUNGEON_MASTER))
+    from guild_hq.guildmaster import is_staff
+    return is_staff(player)
+
+
+async def _guildmaster(ctx: GameContext, player, state: dict, info: dict) -> None:
+    from guild_hq.guildmaster_menu import main as guildmaster_main
+    await guildmaster_main(ctx, player, state, info)
 
 
 async def _ban_management(ctx: GameContext, player, state: dict, info: dict) -> None:
@@ -720,6 +726,7 @@ _MENU = (
     ('V', 'View guild log'),
     ('W', 'Weapons box'),
     ('T', 'Territory report'),
+    ('G', 'Guildmaster'),
     ('H', 'Help'),
     ('Q', 'Leave'),
 )
@@ -732,6 +739,7 @@ _HANDLERS = {
     'V': _view_log,
     'W': _weapons_box,
     'T': _territory_report,
+    'G': _guildmaster,
     'H': _help,
     'K': _ban_management,
 }
@@ -748,9 +756,12 @@ async def main(ctx: GameContext, guild_key: str) -> None:
     info   = _GUILD_INFO[guild_key]
     info   = {**info, 'key': guild_key}
 
-    # Gate: player must be a member of this guild
+    # Gate: player must be a member of this guild. Staff may visit any HQ,
+    # e.g. to stand in as its Guildmaster (skip's SPUR.GUILD.S lets
+    # flag(32), its sysops, in the same way).
     player_key = _guild_key_for(player)
-    if player_key != guild_key:
+    visiting = player_key != guild_key
+    if visiting and not _can_manage_bans(player):
         guild_name = info['name']
         await ctx.send([
             f'A gruff guard informs you that you are not a member of the {guild_name}',
@@ -774,6 +785,13 @@ async def main(ctx: GameContext, guild_key: str) -> None:
         f"to The {info['name']}.' He hands you a warmed brandy and leads you inside.",
         '',
     ])
+
+    # skip's SPUR.GUILD.S: "VISITOR ACCESS, DONT GIVE OR TAKE ANYTHING!!"
+    if visiting:
+        await ctx.send("You are visiting as staff. Please don't give or take anything.")
+
+    from guild_hq import guildmaster
+    await ctx.send(guildmaster.describe(guildmaster.current(guild_key)))
 
     # SPUR: if pe<15 pe=pe+4 (small energy bonus on entry)
     energy = int(getattr(player, 'drink', 0) or 0)
@@ -825,5 +843,5 @@ async def _hq_session(ctx, player, guild_key: str, info: dict) -> None:
             await handler(ctx, player, state, info)
             save(guild_key, state)
         else:
-            keys = 'C/F/I/B/V/W/T/H' + ('/K' if is_officer else '') + '/Q'
+            keys = 'C/F/I/B/V/W/T/G/H' + ('/K' if is_officer else '') + '/Q'
             await ctx.send(f'{keys} to choose.')

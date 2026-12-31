@@ -574,6 +574,11 @@ class ConnectCommand(Command):
             login_lines.append("")
             login_lines.extend(waiting_lines)
 
+        # Empty Guildmaster jobs: bring them up to date, remind Dungeon
+        # Masters (see logon_events/guildmaster.py).
+        from logon_events.guildmaster import reminder_lines
+        login_lines.extend(reminder_lines(player))
+
         await ctx.send(login_lines)
 
         # Helpstaff members: go on duty? review saved questions? (on duty

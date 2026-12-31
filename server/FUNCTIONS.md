@@ -1258,6 +1258,7 @@ guild.
 | `_territory_report(ctx, …)`     | async — who controls each turf right now, read from `run/server/guild_control.json`                    |
 | `_view_log(ctx, …)`             | async — print the guild activity log (written by `state.add_log`)                                      |
 | `_ban_management(ctx, …)` / `_can_manage_bans(player)` | async / pure — officers ban a player from the HQ; the second is the permission check   |
+| `_guildmaster(ctx, …)`          | async — opens the Guildmaster menu (`guild_hq/guildmaster_menu.py`)                                    |
 | `_help(ctx, …)`                 | async — HQ help screen                                                                                 |
 
 ### guild_hq/state.py
@@ -1268,6 +1269,22 @@ Per-guild persisted state (`run/server/guild_<key>.json`): lockers, treasury, ba
 | `load(guild_key)` / `save(guild_key, state)` | Read / write one guild's state dict                                    |
 | `add_log(state, player_name, action, detail)` | Append one entry to that guild's activity log (shown by `_view_log`)  |
 | `_state_path(guild_key)`                     | Private — resolves the JSON path                                       |
+
+### guild_hq/guildmaster.py + guild_hq/guildmaster_menu.py
+Who holds each guild's Guildmaster job (`run/server/guildmasters.json`):
+nobody yet, an NPC, or a stand-in (an Admin or Dungeon Master).
+`guildmaster.py` has the rules, `guildmaster_menu.py` the HQ's `[G]` menu.
+
+| Function                                  | Why you'd call it                                                        |
+|-------------------------------------------|--------------------------------------------------------------------------|
+| `current(guild_key)`                      | One guild's record, after moving an unanswered job on to an NPC          |
+| `refresh_all()`                           | `current()` for all three guilds; run at every login                     |
+| `vacate(guild_key)`                       | Empty the job and mail the Dungeon Masters                               |
+| `stand_in()` / `turn_down()` / `step_down()` | A staff member takes, refuses, or gives up the job                    |
+| `appoint_npc(guild_key)`                  | Give the job to an NPC with a random, unused name                        |
+| `days_left(record)` / `describe(record)`  | Days before an NPC takes over / a one-line summary                       |
+| `is_staff(player)`                        | Admin or Dungeon Master? Also decides who can ban and visit any HQ       |
+| `logon_events/guildmaster.py`: `reminder_lines(player)` | Login reminder for Dungeon Masters                         |
 
 ---
 

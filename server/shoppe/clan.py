@@ -188,7 +188,8 @@ async def main(ctx: GameContext) -> None:
                 '',
             ])
             if action == 'JOINED':
-                await ctx.send('Access to the Guild sub & HQ is given by the GuildMaster.')
+                # SPUR said the GuildMaster gives access; joining is instant here.
+                await ctx.send('You now have access to the Guild HQ!')
             else:
                 await ctx.send('Welcome back! You now have access to HQ!')
         elif guild_key == 'CIVILIAN':

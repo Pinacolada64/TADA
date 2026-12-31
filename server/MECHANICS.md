@@ -739,6 +739,7 @@ No SPUR-source mechanic exists for wager/stakes (gold only changes hands via win
 
 ### Not Implemented
 - ✅ **Guilds** — three guilds (Claw, Sword, Iron Fist); bank, food locker, item locker, weapon box, chalk board, log (`SPUR.GUILD.S`; `guild_hq/main.py` — `_guild_bank()`, `_food_locker()`, `_item_locker()`, `_chalkboard()`; `guild_hq/state.py` for persistence)
+- 🚧 **Guildmasters** — each guild has one: a stand-in (Admin or Dungeon Master), or an NPC if staff turn the job down or don't answer in 7 days (`guild_hq/guildmaster.py`, `[G]` in the HQ). Based on v3.0 SPUR's `GUILDMASTER.S`, but a guild never dissolves. Still to come: members voting for a player, fixed terms, the tie-breaking duel
 - ✅ **Bar** — ally hiring, drink/food purchase, loans, gambling, hired hits (`SPUR.BAR.S`, `SPUR.BAR2.S`, `SPUR.BAR3.S`) — see **Bar** section below (only PvP brawling remains unimplemented there)
 - **Ship / Space level** — space-themed level; confirmed as level 6 ("A Brave New World" per `shoppe/elevator.py`'s `_LEVEL_NAMES`; `level_6.json` has 86 rooms literally named "Outer Space" plus "Engineering"/"Between Dimensions" areas); `SPUR.SHIP.S` handles its specific mechanics (`SPACE SUIT` replaces `BOAT` for `@@`-flagged room traversal at level 6+, per `SPUR.MAIN.S:158` — see the flag-naming note under "Special room traversal requirements" below)
 - **Gates** — zone gate travel (`SPUR.GATES.S`)
