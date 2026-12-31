@@ -21,7 +21,7 @@ from __future__ import annotations
 
 import asyncio
 import unittest
-from unittest.mock import AsyncMock, MagicMock
+from unittest.mock import AsyncMock, MagicMock, patch
 
 from commands.movement import MoveCommand
 from inventory import Inventory
@@ -53,6 +53,15 @@ def _make_ctx(server, *, room, item_ids=()):
     return ctx
 
 
+async def _walk(ctx, direction):
+    """Move with no chance encounters on arrival. Each one (Galadriel, the
+    little girl, ...) happens on under 1% of moves, by a random.uniform(0, 100)
+    roll, and some ask a question this mocked player can't answer -- so the
+    tests below failed about once in 40 runs."""
+    with patch('random.uniform', return_value=100.0):
+        return await MoveCommand().execute(ctx, direction)
+
+
 class TestAirlockData(unittest.TestCase):
     """The room data itself -- confirms the completion is actually in place."""
 
@@ -76,7 +85,7 @@ class TestLeavingAirLockWithoutSpacesuit(unittest.IsolatedAsyncioTestCase):
         server = Server('127.0.0.1', 0)
         ctx = _make_ctx(server, room=_AIR_LOCK_ROOM)
 
-        result = await MoveCommand().execute(ctx, 'w')
+        result = await _walk(ctx, 'w')
 
         self.assertFalse(result.success)
         self.assertEqual(ctx.client.room, _AIR_LOCK_ROOM)
@@ -89,7 +98,7 @@ class TestLeavingAirLockWithSpacesuit(unittest.IsolatedAsyncioTestCase):
         server = Server('127.0.0.1', 0)
         ctx = _make_ctx(server, room=_AIR_LOCK_ROOM, item_ids=[_SPACESUIT_ID])
 
-        result = await MoveCommand().execute(ctx, 'w')
+        result = await _walk(ctx, 'w')
 
         self.assertTrue(result.success)
         self.assertEqual(ctx.client.room, _OUTER_SPACE_ROOM)
@@ -106,7 +115,7 @@ class TestReturningToAirLock(unittest.IsolatedAsyncioTestCase):
         server = Server('127.0.0.1', 0)
         ctx = _make_ctx(server, room=_OUTER_SPACE_ROOM)
 
-        result = await MoveCommand().execute(ctx, 'e')
+        result = await _walk(ctx, 'e')
 
         self.assertTrue(result.success)
         self.assertEqual(ctx.client.room, _AIR_LOCK_ROOM)
