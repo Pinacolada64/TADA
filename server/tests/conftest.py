@@ -8,6 +8,12 @@ _this_tests_dir = Path(__file__).resolve().parent
 _server_dir = _this_tests_dir.parent
 sys.path.insert(0, str(_server_dir))
 
+# run/ is gitignored, so a fresh checkout (GitHub's, or a new worktree) doesn't
+# have it. ServerConfig._save_config() only warns when it can't write, so
+# without this the tests/admin/test_config_* "persists across instances" tests
+# failed until some other test happened to create the directory.
+(_server_dir / 'run' / 'server').mkdir(parents=True, exist_ok=True)
+
 # Optionally configure logging for tests
 import logging
 logging.basicConfig(level=logging.WARNING)
