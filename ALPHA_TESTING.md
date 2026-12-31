@@ -131,6 +131,21 @@ west twice, north. There are monsters on the way.
 | E7 | Find Gollum's Cave on level 4, and `ask riddle` | he plays fair |
 | E8 | Drop something, log off, and look for it later | tell us whether it's still there, and how much later it was |
 
+### The dark chasm
+
+New, so nobody but us has tried it. The chasm is at the Cavern Ledge on level
+1. From the first room: south, east twice, south twice.
+
+| Test | Try this | You should see |
+|---|---|---|
+| D1 | At the Cavern Ledge, `look chasm`, then try to go `down` with nothing to climb | you're told what you'd need |
+| D2 | With a rope (sold at Jake's Stable, on level 5), `tie rope` and go `down` without a light | it's pitch black. You can't see what's there, or pick anything up |
+| D3 | Buy a torch, or a lantern and some oil, in the General Store. `light` it at the bottom, and look around | there's somebody down there, holding something. We haven't decided what it opens yet: ideas are welcome |
+| D4 | Let your light burn out, and `fill` a lantern | you're warned before it goes dark, and the lantern lights again |
+| D5 | Take a friend down with `follow me`, with one light between you | you can both see by it |
+| D6 | Find the other way out | a surprise, and a drink. You can't go back the way you came |
+| D7 | Make a Pixie and `fly down`, then try `fly` in other places | no rope needed, and it reads as if you're flying. With friends or allies who can't fly, nobody gets down until there's a rope |
+
 ## Allies and horses
 
 | Test | Try this | You should see |
