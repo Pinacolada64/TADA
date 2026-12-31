@@ -133,7 +133,9 @@ def main() -> int:
     state_file = save_dir / 'scenery_state.json'
     base.seed_accounts(save_dir)
     for name in ('botplain', 'botansi'):
-        edit_save(save_dir, name, map_level=8, map_room=GROUND)
+        # Climbing until the dice come up is hungry work: without this, the
+        # climber can starve to death before the plank snaps.
+        edit_save(save_dir, name, map_level=8, map_room=GROUND, food=5000, drink=5000)
 
     def run(scenario) -> None:
         server = start_server(save_dir, args.port)
