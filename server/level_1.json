@@ -254,6 +254,7 @@
             "flags": [],
             "exits": {
                 "north": 10,
+                "south": 34,
                 "east": 23,
                 "west": 21
             },
@@ -261,7 +262,7 @@
             "item": 36,
             "weapon": 25,
             "food": 0,
-            "desc": "You are in a room with glass walls."
+            "desc": "You are in a room with glass walls. There is one open place, however, you can't make it out completely except for the \"Mr. Yuk\" sticker by the entrance. (south)"
         },
         {
             "number": 23,
@@ -353,6 +354,20 @@
             "weapon": 0,
             "food": 0,
             "desc": "This appears to be the entrance to a large coal mine. Abandoned many years ago, the mine was once the source of fuel for those of the Enchanted Land."
+        },
+        {
+            "number": 34,
+            "name": "THE ROOM OF HOUSES +",
+            "room_alignment": "free_fire",
+            "flags": [],
+            "exits": {
+                "north": 22
+            },
+            "monster": 0,
+            "item": 0,
+            "weapon": 0,
+            "food": 0,
+            "desc": "You are in a room with a scroll that sits on a desk. There is a note by it saying \"BEWARE! All who read must work to come back!\" There is an exit to the north."
         },
         {
             "number": 35,
