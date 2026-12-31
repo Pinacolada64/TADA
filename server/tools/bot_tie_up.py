@@ -3,7 +3,8 @@
 
 Starts a throwaway server with its own save folder, buys a rope in the
 General Store as a Thief, then ties up the TROLL south of the Merchant
-Lobby, as a Thief and as an Assassin.
+Lobby, as a Thief (TIE TROLL)
+and as an Assassin (USE ROPE, with its tip box).
 
     .venv/bin/python3 tools/bot_tie_up.py [--port 34460] [--keep-dir]
 """
@@ -40,7 +41,8 @@ def seed(save_dir: Path) -> None:
         player.food = player.drink = 5000
         player.stats['Dexterity'] = 25
         player.inventory = Inventory(capacity=10)
-        player.set_flag(PlayerFlags.EXPERT_MODE)
+        if name == 'botplain':       # the other one gets the tip box
+            player.set_flag(PlayerFlags.EXPERT_MODE)
         player.unsaved_changes = True
         if not player.save(force=True):
             raise RuntimeError(f'could not save {name}')
@@ -50,6 +52,11 @@ def seed(save_dir: Path) -> None:
 async def say(bot: Bot, command: str) -> str:
     await bot.send(command)
     seen = joined(await bot.settle(0.4))
+    for _ in range(10):                       # the rest of a long page
+        if ' -- ' not in bot.last_prompt and '-- End' not in bot.last_prompt:
+            break
+        await bot.send('')
+        seen += ' ' + joined(await bot.settle(0.4))
     log(f'  [{bot.name}] prompt: {bot.last_prompt!r}')
     return seen
 
@@ -57,8 +64,6 @@ async def say(bot: Bot, command: str) -> str:
 async def buy_rope(bot: Bot) -> None:
     await say(bot, 'down')
     seen = await say(bot, 'g')
-    while 'Item' not in bot.last_prompt:      # the rest of a long page
-        seen += await say(bot, '')
     number = re.search(r'(\d+)\. rope', seen).group(1)
     check(f'{bot.name} buys a rope for 100 silver', 'You buy the rope for 100s.' in await say(bot, number))
     for _ in range(12):
@@ -67,17 +72,19 @@ async def buy_rope(bot: Bot) -> None:
         await say(bot, 'q' if 'Shoppe' in bot.last_prompt else '')
 
 
-async def tie_the_troll(bot: Bot, extra: str) -> None:
+async def tie_the_troll(bot: Bot, extra: str, command: str = 'tie troll') -> None:
     """Tie the troll up, sit out its turns, and win."""
     seen = await say(bot, 's')
     if bot.at_main():          # it didn't notice: start the fight with the rope
-        seen = await say(bot, 'tie troll')
+        seen = await say(bot, command)
     for _ in range(20):
         if 'You tie up the TROLL!' in seen:
             break
-        seen = await say(bot, 'tie troll')
+        seen += await say(bot, command)
     check(f'{bot.name} ties up the troll', 'It is helpless, for now.' in seen, seen)
     check(f'{bot.name} gets their extra', extra in seen, seen)
+    check(f'{bot.name}: a tip box only for new players',
+          ('TIE TROLL.' in seen) == (command == 'use rope'), seen)
     check(f'{bot.name}: the troll struggles', 'struggles, but the rope holds' in seen, seen)
     seen += await say(bot, 'x')
     seen += await say(bot, 'x')
@@ -97,9 +104,10 @@ async def tie_the_troll(bot: Bot, extra: str) -> None:
 async def play(port: int) -> None:
     thief, assassin = Bot('botplain', 'P'), Bot('botansi', 'P')
     await log_in(port, thief, assassin)
-    for bot, extra in ((thief, 'You go through its pockets'), (assassin, 'You pick your spot')):
+    for bot, extra, command in ((thief, 'You go through its pockets', 'tie troll'),
+                                (assassin, 'You pick your spot', 'use rope')):
         await buy_rope(bot)
-        await tie_the_troll(bot, extra)
+        await tie_the_troll(bot, extra, command)
         await say(bot, 'n')
     for bot in (thief, assassin):
         await bot.quit()

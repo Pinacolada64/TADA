@@ -12,6 +12,7 @@ from combat.resolution import AttackResult, MonsterAttackResult
 from commands.tie import TieCommand
 from inventory import Inventory
 from items import Item, ItemCategory
+from party import Party
 from scenery.rope import ROPE_ID, carried_rope
 
 TROLL = {'name': 'TROLL', 'number': 3, 'strength': 6, 'to_hit': 3}
@@ -24,7 +25,7 @@ def _ctx(name='Slick', char_class=PlayerClass.THIEF, *, rope=True, active=None):
     player = SimpleNamespace(name=name, char_class=char_class, hit_points=50, inventory=pack,
                              stats={'Dexterity': 12}, readied_weapon=None, party=[], map_level=1,
                              unsaved_changes=False, ammo_rounds=0, return_key='Enter', xp_level=1,
-                             is_expert=True, query_flag=lambda flag: False)
+                             is_expert=True, once_per_day=[], query_flag=lambda flag: False)
     ctx = MagicMock()
     ctx.player = player
     ctx.server = SimpleNamespace(active_combats=active if active is not None else {})
@@ -134,6 +135,76 @@ class TestTying(TieCase):
         with patch('commands.tie._monster_here', return_value=TROLL):
             await TieCommand().execute(ctx, 'goblin')
         self.assertIn('no "goblin" here', _sent(ctx))
+
+
+class TestUseRope(TieCase):
+
+    async def use(self, ctx, *words):
+        from commands.use import UseCommand
+        ctx.server.game_map = None
+        with _roll(1), patch('combat.engine._give_silver'), \
+             patch('formatting.titled_box', side_effect=lambda ctx, title, body: [title, body]):
+            return await UseCommand().execute(ctx, *(words or ('rope',)))
+
+    def ally(self, ctx):
+        from bar.ally_data import Ally, AllyStatus
+        from inventory import InventoryEntry
+        ally = Ally('ALAN', 'm', 9, 4)
+        ally.status, ally.hit_points = AllyStatus.SERVANT, 9
+        ally.items = [InventoryEntry(item=Item(id_number=ROPE_ID, name='rope',
+                                               category=ItemCategory.ITEM), quantity=1)]
+        party = Party()
+        party.members = [ally]
+        ctx.player.party = party
+        return ally
+
+    async def test_it_ties_the_monster_up(self):
+        for words in (('rope',), ('rope', 'on', 'troll')):
+            ctx = _ctx()
+            session = _session(ctx)
+            await self.use(ctx, *words)
+            self.assertIsNotNone(session.tied)
+            self.assertNotIn('Tip', _sent(ctx))     # an expert
+
+    async def test_the_tip_is_for_new_players_once_a_day(self):
+        ctx = _ctx()
+        ctx.player.is_expert = False
+        session = _session(ctx)
+        await self.use(ctx)
+        self.assertIn('|command|TIE TROLL|reset|', _sent(ctx))
+        ctx.send.reset_mock()
+        session.tied = None
+        ctx.player.inventory.add(Item(id_number=ROPE_ID, name='rope', category=ItemCategory.ITEM))
+        await self.use(ctx)
+        self.assertNotIn('Tip', _sent(ctx))
+
+    async def test_an_allys_rope_goes_back_to_the_ally(self):
+        ctx = _ctx(rope=False)
+        ally = self.ally(ctx)
+        session = _session(ctx)
+        await self.use(ctx)
+        self.assertIs(session.tied.carrier, ally)
+        self.assertEqual(ally.items, [])
+        self.assertIn('ALAN hands you a rope.', _sent(ctx))
+        session._done.set()
+        await tie_up.fight_over(session)
+        self.assertEqual(ally.items[0].item.id_number, ROPE_ID)
+        self.assertIsNone(carried_rope(ctx.player))
+
+    async def test_a_refusal_is_free_and_has_no_tip(self):
+        ctx = _ctx(char_class=PlayerClass.WIZARD)
+        ctx.player.is_expert = False
+        _session(ctx)
+        result = await self.use(ctx)
+        self.assertTrue(result.data['free_turn'])
+        self.assertNotIn('Tip', _sent(ctx))
+
+    async def test_no_monster_leaves_use_as_it_was(self):
+        ctx = _ctx()
+        with patch('commands.tie._monster_here', return_value=None), \
+             patch('commands.tie.TieCommand._tie_monster', new=AsyncMock()) as tie:
+            await self.use(ctx)
+        tie.assert_not_awaited()
 
 
 class TestHelpless(TieCase):

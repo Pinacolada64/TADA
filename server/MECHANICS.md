@@ -215,7 +215,9 @@ gap: level 5's header declares 400 rooms but `level_5.json` only has 1–373.
   Strength or more take two: a living ally, or another player in the fight. Snakes, ghosts, blobs, swarms and
   a few huge things can't be tied. A Thief also finds 5-15 silver plus 5 per level, once a fight; an
   Assassin's next hit does double damage. The rope comes back at the end of the fight if its owner is
-  still there. When the monster breaks free, it snaps one time in three.
+  still there. When the monster breaks free, it snaps one time in three. A rope in an ally's pack works too
+  (and goes back there). USE ROPE with a monster present means the same as TIE <monster>, and shows players who
+  aren't in Expert Mode a tip box about TIE, once a day.
 - **Dusk warning** — message when session time < 120 ticks remain (`SPUR.COMBAT.S:11`)
 
 ---

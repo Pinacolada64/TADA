@@ -45,22 +45,46 @@ class TiedUp:
     owner:      object   # the GameContext whose rope it is
     turns_left: int      # monster turns it'll sit out
     strike:     bool     # an Assassin's double-damage blow is still to come
+    carrier:    object = None   # the ally it came from, None for the owner's own pack
 
 
 def _name(ctx) -> str:
     return getattr(ctx.player, 'name', None) or 'Someone'
 
 
+def party_rope(player):
+    """The rope *player* could use, as an inventory_select.ItemChoice (its
+    .owner is the ally carrying it, or None for their own pack). Their own
+    comes first. None if nobody in the party has one."""
+    from inventory_select import gather_items
+    from scenery.rope import ROPE_ID
+    return next(iter(gather_items(
+        player, category=ItemCategory.ITEM, include_allies=True,
+        predicate=lambda item: getattr(item, 'id_number', None) == ROPE_ID)), None)
+
+
+def _take_rope(player):
+    """Take that rope out of its pack. Returns the ally it came from, or None."""
+    rope = party_rope(player)
+    if rope.owner is None:
+        player.inventory.remove(rope.item)
+    else:
+        rope.entry.quantity -= 1
+        if rope.entry.quantity < 1:
+            rope.owner.items.remove(rope.entry)
+    player.unsaved_changes = True
+    return rope.owner
+
+
 def why_not(ctx, monster: dict, session=None) -> str | None:
     """Why *ctx* can't even try to tie *monster* up, or None if they can."""
-    from scenery.rope import carried_rope
     player = ctx.player
     the_monster = monster_display_name(monster, capitalize=True)
     if getattr(player, 'char_class', None) not in (PlayerClass.THIEF, PlayerClass.ASSASSIN):
         return 'Only a Thief or an Assassin knows the knots for that.'
     if session is not None and session.tied is not None:
         return f'{the_monster} is already tied up.'
-    if carried_rope(player) is None:
+    if party_rope(player) is None:
         return "You don't have a rope."
     number = monster.get('number')
     if number in _SNAKES:
@@ -126,14 +150,14 @@ async def try_tie(ctx, session) -> bool:
                                 exclude_self=True)
             return True
 
-        from scenery.rope import carried_rope
-        ctx.player.inventory.remove(carried_rope(ctx.player))
-        ctx.player.unsaved_changes = True
+        carrier = _take_rope(ctx.player)
         is_assassin = ctx.player.char_class == PlayerClass.ASSASSIN
         tough = bool((session.monster.get('flags') or {}).get('tough'))
-        session.tied = TiedUp(owner=ctx, strike=is_assassin,
+        session.tied = TiedUp(owner=ctx, strike=is_assassin, carrier=carrier,
                               turns_left=max(1, _HELPLESS_TURNS - strong - tough))
         session.times_tied += 1
+        if carrier is not None:
+            await ctx.send(f'{carrier.name} hands you a rope.')
         await ctx.send(f'You tie up {mname}! It is helpless, for now.')
         await ctx.send_room(f'{_name(ctx)} ties up {mname}!', exclude_self=True)
         if is_assassin:
@@ -210,7 +234,7 @@ async def _tell_owner(tied: TiedUp, session, line: str) -> None:
 
 
 async def _return_rope(tied: TiedUp, session) -> None:
-    """Back into its owner's pack, unless they've left it behind."""
+    """Back into the pack it came from, unless its owner has left it behind."""
     from scenery.rope import ROPE_ID
     player = tied.owner.player
     if not _still_there(tied, session):
@@ -219,7 +243,14 @@ async def _return_rope(tied: TiedUp, session) -> None:
         except Exception:
             log.debug('could not tell %s about their rope', _name(tied.owner))
         return
-    if player.inventory.add(Item(id_number=ROPE_ID, name='rope', category=ItemCategory.ITEM)):
+    rope = Item(id_number=ROPE_ID, name='rope', category=ItemCategory.ITEM)
+    from inventory_select import _party_allies
+    if any(ally is tied.carrier for ally in _party_allies(player)):
+        from bar.ally_data import add_ally_item
+        add_ally_item(tied.carrier, rope)
+        player.unsaved_changes = True
+        await _tell_owner(tied, session, f'{tied.carrier.name} takes back the rope.')
+    elif player.inventory.add(rope):
         player.unsaved_changes = True
         await _tell_owner(tied, session, 'You take back your rope.')
     else:
