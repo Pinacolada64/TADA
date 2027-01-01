@@ -2,8 +2,8 @@
 # Rebuild PDFs for every reference doc in one shot, via md_to_pdf.sh.
 #
 # "Reference docs" here means the maintained roadmap/catalog files meant
-# to be read as a document (MECHANICS.md, FUNCTIONS.md, DATA_FILES.md,
-# RESEARCH.md, CHARISMA_AUDIT.md, GENDER_AUDIT.md, LEVEL_AUDIT.md,
+# to be read as a document (MECHANICS.md, PROGRAMMERS_GUIDE.md, FUNCTIONS.md,
+# DATA_FILES.md, RESEARCH.md, CHARISMA_AUDIT.md, GENDER_AUDIT.md, LEVEL_AUDIT.md,
 # tools/BOT_README.md, ../programming-notes/spur-variables.md,
 # ../ALPHA_TESTERS.md, ../PULL_REQUESTS.md,
 # ../assembly-language/client/CLIENT_MECHANICS.md,
@@ -24,6 +24,7 @@ SERVER_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 
 DOCS=(
   "$SERVER_DIR/MECHANICS.md"
+  "$SERVER_DIR/PROGRAMMERS_GUIDE.md"
   "$SERVER_DIR/FUNCTIONS.md"
   "$SERVER_DIR/DATA_FILES.md"
   "$SERVER_DIR/RESEARCH.md"

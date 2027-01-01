@@ -11,7 +11,7 @@ Typical usage
 -------------
 
     from commands.base_command import Command, CommandResult, Mode
-    from help import Help, HelpCategory
+    from commands.help import Help, HelpCategory
 
     class SayCommand(Command):
         name    = "say"
