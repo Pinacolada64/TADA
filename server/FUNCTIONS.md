@@ -896,7 +896,7 @@ USE: activate or apply an item from inventory.
 | `Player.toggle_flag(flag, verbose=False)` | Toggle a flag. Returns (new_state, message) if verbose, (new_state, None) otherwise. |
 | `Player.query_flag(flag)` | Return the boolean state of the named flag (delegates to flags.query_flag). |
 | `Player.adjust_honor(adjustment)` | Adjust Honor rating, optionally notify player (if they are non-Expert Mode). self.unsaved_changes is set to True if an adjustment did happen. |
-| `Player.set_stat_absolute(stat, value)` | **Does nothing:** its body was never written. Set `player.stats[stat]` yourself. |
+| `Player.set_stat_absolute(stat, value)` | Set a stat to exactly *value*, and mark the player as changed. It doesn't check limits. |
 | `Player.get_stat(stat)` | if 'stat' is str: return value of single stat as str: 'stat' |
 | `Player.get_one_stat(stat)` | :param stat: PlayerStat to retrieve :return: statistic value, or None if stat_list empty, or IndexError is encountered |
 | `Player.print_stat(stat, abbreviated)` | Print player stat in title case: '\<Stat>: \<value>' on a single line. Cha: 10 |

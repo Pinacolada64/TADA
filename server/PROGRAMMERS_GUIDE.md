@@ -816,18 +816,17 @@ Each of these has caught somebody.
 | `'None' has no attribute 'strip'` | A prompt returned `None` because the player disconnected. |
 | A stat doesn't change | See below. |
 
-**Two `Player` functions don't work, as of 2027-01-01:**
+**`player.set_stat()` only half works, as of 2027-01-01.** It changes the
+number, but its message never appears (it's missing an `await`), and it
+doesn't set `unsaved_changes`.
 
-- `player.set_stat_absolute()` does nothing at all. Its body was never
-  written.
-- `player.set_stat()` changes the number, but its message never appears
-  (it's missing an `await`), and it doesn't set `unsaved_changes`.
-
-Change the stat yourself instead:
+Use `player.set_stat_absolute()` instead. It sets a stat to exactly the number
+you give it and marks the player as changed, but it doesn't check limits, so
+do that yourself:
 
 ```python
-player.stats[PlayerStat.STR] = min(18, player.stats[PlayerStat.STR] + 1)
-player.unsaved_changes = True
+strength = player.stats[PlayerStat.STR]
+player.set_stat_absolute(PlayerStat.STR, min(18, strength + 1))
 ```
 
 And `tada_utilities.input_number_range()` crashes if the player disconnects
