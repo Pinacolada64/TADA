@@ -119,6 +119,7 @@ west twice, north. There are monsters on the way.
 | B5 | Gamble until you've lost what you came with | the winnings and losses are right |
 | B6 | Hire a servant from Fat Olaf | `stat` lists them as an ally, and they come with you |
 | B7 | Walk into Mundo, the bouncer, and say yes when he asks if you're looking for a fight | you're outside, and sore |
+| B8 | Meet a friend in the bar, and try `say` and `pose`, also while ordering from somebody | you see what each other says and does, and you don't walk anywhere |
 
 ## Exploring
 

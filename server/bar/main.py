@@ -7,7 +7,7 @@ from network_context import GameContext
 from player import Player
 from flags import PlayerFlags
 from items import Rations
-from presence import enter_area, leave_area, broadcast_area
+from presence import enter_area, leave_area, broadcast_area, others_present, prompt_with_talk
 
 log = logging.getLogger(__name__)
 
@@ -152,6 +152,8 @@ async def _bar_help(ctx: GameContext) -> None:
         "* '()' represents a table sitting in front of the person.",
         "* 'M' represents Mundo, the bar bouncer.",
         "* Lastly, 'X' represents you (plus your party, if applicable).",
+        "",
+        "To talk to other players here, use |command|SAY|reset| or |command|POSE|reset|.",
     ])
 
 
@@ -239,6 +241,10 @@ async def enter_bar(ctx: GameContext, *, through_floor: bool = False) -> None:
 
     await enter_area(ctx, 'Bar')
     try:
+        others = others_present(ctx, 'Bar')
+        if others:
+            await ctx.send(f'Also here: {", ".join(others)}')
+
         # Outstanding loan: Mundo checks the books at the door and, if
         # anything is owed, escorts the player straight to Vinny instead of
         # letting them wander in (SPUR.BAR.S:16-18: "Mundo checks your
@@ -284,7 +290,7 @@ async def enter_bar(ctx: GameContext, *, through_floor: bool = False) -> None:
             elif bar.pos_y == 2 and bar.pos_x == 10:
                 bump, opponent, bump_text = True, "Mundo the bouncer", 'looks up from the floor. "Hey,'
             if bump:
-                raw = await ctx.prompt('Y/N', preamble_lines=[
+                raw = await prompt_with_talk(ctx, 'Y/N', preamble_lines=[
                     f'{opponent} {bump_text} you looking for a fight?"',
                 ])
                 if raw and raw.strip().lower() in ('y', 'yes'):
@@ -302,7 +308,7 @@ async def enter_bar(ctx: GameContext, *, through_floor: bool = False) -> None:
                 if player.previous_command:
                     await ctx.send(f"[{player.client_settings.return_key}] = '{player.previous_command}'")
 
-            raw = await ctx.prompt('bar', preamble_lines=[f'[HP: {player.hit_points}]'])
+            raw = await prompt_with_talk(ctx, 'bar', preamble_lines=[f'[HP: {player.hit_points}]'])
             if raw is None:
                 break
             inp = raw.strip().lower()

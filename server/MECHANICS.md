@@ -1034,6 +1034,10 @@ No SPUR-source mechanic exists for wager/stakes (gold only changes hands via win
   the place and who's in it (in the Shoppe too), not the map room outside;
   both places now keep you until you choose to leave. Not in SPUR, which had one
   player on at a time.
+- ✅ **Talking in the Wall Bar & Grill** (`presence.py`'s
+  `prompt_with_talk()`) — `SAY`, `POSE` and `WHISPER` work at the bar's own
+  prompt and at each NPC's table. Other commands don't: the bar's menus act
+  on the first letter typed.
 - ✅ **Private Locker** (`shoppe/locker.py`) — personal item storage, reached
   by typing `LOCKER` at the Shoppe prompt (a free-text command, like
   SPUR.MISC6.S's `if i$="LOCKER" goto locker`, not one of the Shoppe's

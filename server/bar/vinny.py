@@ -19,7 +19,7 @@ from bar.charisma import charisma_tier
 from base_classes import PlayerMoneyTypes
 from flags import PlayerFlags
 from network_context import GameContext
-from presence import broadcast_area
+from presence import broadcast_area, prompt_with_talk
 
 log = logging.getLogger(__name__)
 
@@ -153,7 +153,7 @@ async def _apply_loan(ctx: GameContext, hn: str, dl: str) -> None:
             f'I can let youse have up to {headroom:,}s wit{_AP} my blessing.{_AP}'
         )
 
-    raw = await ctx.prompt(
+    raw = await prompt_with_talk(ctx,
         'Amount',
         preamble_lines=[f'How much? (1–{headroom:,}, {player.return_key} to cancel)'])
     if not raw or not raw.strip():
@@ -181,7 +181,7 @@ async def _apply_loan(ctx: GameContext, hn: str, dl: str) -> None:
         f'atta average of {daily:,}s a day, or else!{_AP}'
     )
 
-    raw2 = await ctx.prompt(
+    raw2 = await prompt_with_talk(ctx,
         'Y/N',
         preamble_lines=[f'Can youse handle dis, {hn}? (Y/N)'])
     if not raw2 or raw2.strip().upper() != 'Y':
@@ -229,7 +229,7 @@ async def _pay_loan(ctx: GameContext, hn: str, dl: str) -> None:
              '']
     await ctx.send(lines)
 
-    raw = await ctx.prompt('Pay how much')
+    raw = await prompt_with_talk(ctx, 'Pay how much')
     if not raw or not raw.strip():
         await ctx.send(f'{_NPC} shrugs.')
         return
@@ -310,7 +310,7 @@ async def _store_money(ctx: GameContext, dl: str) -> None:
              '']
     await ctx.send(lines)
 
-    raw = await ctx.prompt('Deposit how much')
+    raw = await prompt_with_talk(ctx, 'Deposit how much')
     if not raw or not raw.strip():
         await ctx.send(f'Okay, fine wit{_AP} me...{_AP} he shrugs.')
         return
@@ -351,7 +351,7 @@ async def _get_money(ctx: GameContext, dl: str) -> None:
              '']
     await ctx.send(lines)
 
-    raw = await ctx.prompt('Withdraw how much')
+    raw = await prompt_with_talk(ctx, 'Withdraw how much')
     if not raw or not raw.strip():
         await ctx.send(f'{_NPC} shrugs.')
         return
@@ -447,7 +447,7 @@ async def main(ctx: GameContext, bar=None) -> None:
 
     while True:
         await ctx.send('')
-        raw = await ctx.prompt(f'{_NPC}: {_AP}Whaddya need, {hn}?{_AP}')
+        raw = await prompt_with_talk(ctx, f'{_NPC}: {_AP}Whaddya need, {hn}?{_AP}')
         if raw is None:
             break
 

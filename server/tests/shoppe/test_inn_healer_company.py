@@ -1,6 +1,6 @@
 """tests/shoppe/test_inn_healer_company.py
 
-Players in the Inn and the Healer's Den (shoppe/inn.py, shoppe/healer.py)
+Players in the Inn, the Healer's Den and the Wall Bar & Grill
 see each other come and go and can talk with SAY -- presence.py's
 visit_area() and prompt_in_area(). Uses the real SayCommand and the real
 GameContext.send_room(), with only the network left out.
@@ -11,9 +11,11 @@ import unittest
 from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
+from bar.main import Bar, enter_bar
 from base_classes import PlayerMoneyTypes
 from commands.command_processor import CommandProcessor
 from commands.look import LookCommand
+from commands.pose import PoseCommand
 from commands.quit import QuitCommand
 from commands.say import SayCommand
 from network_context import GameContext
@@ -45,6 +47,7 @@ class _Ctx:
         processor.register_command(SayCommand())
         processor.register_command(QuitCommand())
         processor.register_command(LookCommand())
+        processor.register_command(PoseCommand())
         self.client.command_processor = processor
         server.clients[name] = self.client
 
@@ -182,6 +185,60 @@ class TestCompany(unittest.IsolatedAsyncioTestCase):
         visitor = await self._visitor()
         await LookCommand().execute(visitor)
         self.assertIn('Shoppe', visitor.sent)
+
+    async def test_pose(self):
+        for area, main in ((INN, inn_main), (DEN, healer_main)):
+            with self.subTest(area=area):
+                self.server.clients.clear()
+                ann = await self._at('Ann', area)
+                visitor = _Ctx(self.server, 'Rulan', ['pose waves.', ':grins.', ''])
+                visitor.player.hit_points = 40
+                await main(visitor)
+                self.assertIn('Rulan waves.', ann.sent)
+                self.assertIn('Rulan grins.', ann.sent)
+                self.assertIn('You wave.', visitor.sent)
+
+
+class TestTalkInTheBar(unittest.IsolatedAsyncioTestCase):
+    """The bar's menus act on the first letter typed: 'say hello' walked the
+    player south, and 'pose' was "Hm?"."""
+
+    async def _visit(self, *responses):
+        self.server = SimpleNamespace(clients={})
+        self.ann = _Ctx(self.server, 'Ann')
+        await enter_area(self.ann, 'Bar')
+        self.ann.sent.clear()
+        visitor = _Ctx(self.server, 'Rulan', responses)
+        await enter_bar(visitor)
+        return visitor
+
+    async def test_say_and_pose(self):
+        visitor = await self._visit('say Hello!', '"Well met', 'pose waves.', ':grins.', 'q')
+        for line in ('Rulan exclaims, "Hello!"', 'Rulan says, "Well met"',
+                     'Rulan waves.', 'Rulan grins.'):
+            self.assertIn(line, self.ann.sent)
+        self.assertFalse([l for l in self.ann.sent if 'moves' in l])
+        self.assertEqual(visitor.player.hit_points, 16)
+        self.assertIn('Also here: Ann', visitor.sent)
+
+    async def test_moving_still_works(self):
+        await self._visit('s', 'south', 'say', 'q')
+        self.assertIn('Rulan moves south.', self.ann.sent)
+        self.assertFalse([l for l in self.ann.sent if l.startswith('Rulan say')])
+
+    async def test_at_somebodys_table(self):
+        """Vinny, Skip and the rest have menus of their own."""
+        import importlib
+        for module in ('skip', 'vinny', 'bar_none', 'fat_olaf', 'blue_djinn', 'zelda'):
+            with self.subTest(module=module):
+                self.server = SimpleNamespace(clients={})
+                ann = _Ctx(self.server, 'Ann')
+                await enter_area(ann, 'Bar')
+                visitor = _Ctx(self.server, 'Rulan', ['say Hello!', ':waves.', 'q'])
+                await enter_area(visitor, 'Bar')
+                await importlib.import_module(f'bar.{module}').main(visitor, Bar())
+                self.assertIn('Rulan exclaims, "Hello!"', ann.sent)
+                self.assertIn('Rulan waves.', ann.sent)
 
 
 if __name__ == '__main__':

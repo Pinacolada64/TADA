@@ -470,6 +470,7 @@ Sets `client.virtual_location` so `_describe_room` can skip in-area players.
 | `current_area(client)`                | The virtual area a client is standing in, or None in a map room                   |
 | `describe_area(ctx, area)`            | LOOK's lines for an area: name, description, "Also here:"                          |
 | `prompt_in_area(ctx, prompt_text, answers, preamble_lines)` | async — `ctx.prompt()` that also runs ordinary commands (SAY, WHO...), then asks again |
+| `prompt_with_talk(ctx, ...)`          | async — `ctx.prompt()` that runs only SAY, POSE and WHISPER, then asks again (the bar) |
 
 Usage pattern: call `enter_area` before the interaction loop, `leave_area` in a `finally` block.
 
