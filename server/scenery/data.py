@@ -196,14 +196,16 @@ def _check_unless(objects: list[SceneryObject], all_states: dict[str, dict]) -> 
 
 
 def load_level(level: int, rooms: dict, raw_rooms: dict, problems: list[str] | None = None,
-               ) -> dict[tuple[int, int], list[SceneryObject]]:
+               *, quiet: bool = False) -> dict[tuple[int, int], list[SceneryObject]]:
     """Build one level's scenery from its parsed JSON.
 
     Each problem is logged, and added to *problems* if a list is given.
+    *quiet* keeps them out of the log, for the editor's unfinished work.
     """
     def report(room_no, error) -> None:
         text = f'level {level} room {room_no}: {error}'
-        log.warning('Scenery left out, %s', text)
+        if not quiet:
+            log.warning('Scenery left out, %s', text)
         if problems is not None:
             problems.append(text)
 

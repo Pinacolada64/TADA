@@ -9,6 +9,10 @@ holds the planks in room 5, and is a good one to copy from.
 
 Restart the server to load your changes.
 
+An Admin can also do all of this inside the game: `editscenery` has a menu
+for everything described here, checks it, and puts it in the game without
+a restart. In a menu, type `h` and a number to see what a line does.
+
 ## A small example
 
 ```json

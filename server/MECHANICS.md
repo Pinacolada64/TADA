@@ -1724,7 +1724,6 @@ New in TADA, no SPUR precedent.
 - Something for the iron key to open.
 - More actions (OPEN, PUSH), and rules that need an item, race or Strength — for the
   manhole between level 6's Yellow Brick Road and level 8 room 149.
-- An in-game scenery editor, alongside `editplayer` and `editmonsters`.
 
 ---
 
@@ -1797,6 +1796,10 @@ above.
 
 #### World editing
 - **`editmonsters`** — in-game monster editor; admin only (`commands/editmonsters.py`).
+- ✅ **`editscenery` / `es`** — in-game scenery editor; admin only (`scenery/editor.py`). Objects,
+  states, text and rules, checked before saving and live without a restart.
+- ✅ **`editdialogue` / `ed`** — what the Inn regulars and the little girl say; admin only
+  (`dialogue_editor.py`).
 - ✅ **`list` / `find`** (`commands/list_locations.py`) — Admin/DM tool: scans every
   room on every loaded level and reports where instances of a thing are placed.
   `list #w[eapons]` / `#a[rmor]` / `#s[hield]` / `#i[tems]` / `#<objtype>` /
