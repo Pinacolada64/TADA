@@ -9,9 +9,11 @@ from __future__ import annotations
 
 import unittest
 from types import SimpleNamespace
+from unittest.mock import MagicMock, patch
 
 from base_classes import PlayerMoneyTypes
 from commands.command_processor import CommandProcessor
+from commands.look import LookCommand
 from commands.quit import QuitCommand
 from commands.say import SayCommand
 from network_context import GameContext
@@ -42,6 +44,7 @@ class _Ctx:
         processor = CommandProcessor(self.client)
         processor.register_command(SayCommand())
         processor.register_command(QuitCommand())
+        processor.register_command(LookCommand())
         self.client.command_processor = processor
         server.clients[name] = self.client
 
@@ -140,6 +143,45 @@ class TestCompany(unittest.IsolatedAsyncioTestCase):
         await inn_main(visitor)
         self.assertTrue(visitor.closing)
         self.assertEqual(visitor._q, ['quit', 'y'])
+
+    async def test_look_shows_this_place_and_who_is_here(self):
+        """LOOK used to describe the map room upstairs (Merchant Lobby).
+        The server here has no _show_room(), so showing it would fail."""
+        for area, title, main in ((INN, 'Inn', inn_main), (DEN, "Healer's Den", healer_main)):
+            with self.subTest(area=area):
+                self.server.clients.clear()
+                ann = await self._at('Ann', 'Shoppe', area)
+                shopper = await self._at('Bob', 'Shoppe')
+                visitor = _Ctx(self.server, 'Rulan', ['look', ''])
+                visitor.player.hit_points = 40
+                await enter_area(visitor, 'Shoppe')
+                shopper.sent.clear()
+                await main(visitor)
+                self.assertIn(title, visitor.sent)
+                self.assertEqual(visitor.sent.count('Also here: Ann'), 2)  # arriving, LOOK
+                self.assertIn('Rulan looks around.', ann.sent)
+                self.assertNotIn('Rulan looks around.', shopper.sent)
+
+    async def test_look_at_people(self):
+        await self._at('Ann', 'Shoppe', INN)
+        await self._at('Bob', 'Shoppe')
+        visitor = _Ctx(self.server, 'Rulan', ['look ann', 'look bob', ''])
+        await inn_main(visitor)
+        text = '\n'.join(visitor.sent)
+        self.assertIn('Ann looks like', text)
+        self.assertIn("You don't see any 'bob' here.", text)
+
+    async def test_look_cannot_see_the_lobby_floor(self):
+        visitor = await self._visitor()
+        with patch('commands.get._room_available_items',
+                   return_value=[("Adventurer's Guide", MagicMock(), None)]):
+            await LookCommand().execute(visitor, 'guide')
+        self.assertEqual(visitor.sent[-1], "You don't see any 'guide' here.")
+
+    async def test_look_in_the_shoppe(self):
+        visitor = await self._visitor()
+        await LookCommand().execute(visitor)
+        self.assertIn('Shoppe', visitor.sent)
 
 
 if __name__ == '__main__':

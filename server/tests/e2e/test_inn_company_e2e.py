@@ -80,6 +80,13 @@ def test_two_players_talk_in_the_inn(tmp_path):
             await send(ann[1], '"Well met')
             await read_until(bob, 'e2eann says, "Well met"')
 
+            await send(bob[1], 'look')      # the inn, not the Merchant Lobby
+            text = await read_until(bob, 'Inn> ')
+            if 'Innkeeper stands ready' not in text:    # rest of SAY's own output
+                text += await read_until(bob, 'Inn> ')
+            assert 'Innkeeper stands ready' in text and 'Also here: e2eann' in text
+            assert 'LOBBY' not in text.upper()
+
             await send(bob[1], '')
             await read_until(ann, 'e2ebob steps out of the Inn.')
         finally:

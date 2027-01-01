@@ -201,6 +201,40 @@ def _area_phrase(area: str) -> str:
     return area if area.lower() in _NO_ARTICLE else f'the {area}'
 
 
+# What LOOK shows in each area, keyed by lowercase area name. An area
+# that isn't listed here still works; LOOK just says where you are.
+_AREA_DESCRIPTIONS = {
+    'shoppe': 'Torchlight flickers across rows of stalls lining the walls. '
+              'The smell of old parchment and coin mingles in the cool '
+              'underground air.',
+    'inn': 'The Innkeeper stands ready to greet travellers. His stores of '
+           'food and drink are close at hand, and beyond them are rooms '
+           'with beds of straw.',
+    "healer's den": 'The healer is hard at work, glancing up now and then '
+                    'to see who needs wounds tended.',
+}
+
+
+def current_area(client) -> str | None:
+    """The virtual area *client* is standing in, or None in an ordinary
+    map room. (virtual_location won't do: reading news or editing text
+    sets that as well.)"""
+    area = getattr(client, 'presence_area', None)
+    return area if isinstance(area, str) and area else None
+
+
+def describe_area(ctx, area: str) -> list[str]:
+    """What the player sees in *area* -- LOOK's answer there, instead of
+    the map room the area's entrance is in."""
+    title = area[0].upper() + area[1:]
+    text = _AREA_DESCRIPTIONS.get(area.lower(), f'You are in {_area_phrase(area)}.')
+    lines = [title, '', text]
+    others = others_present(ctx, area)
+    if others:
+        lines += ['', f'Also here: {", ".join(others)}']
+    return lines
+
+
 async def enter_area(ctx, area: str) -> None:
     """Mark this client as being in *area* and notify other occupants.
 
