@@ -7,7 +7,7 @@ from formatting import hrule_char, underline
 from network_context import GameContext
 from player import Player
 from base_classes import CombinationTypes, Combination
-from presence import enter_area, leave_area, broadcast_area, broadcast_nearby, others_present
+from presence import enter_area, leave_area, broadcast_area, broadcast_nearby, others_present, close_if_quit, prompt_with_talk
 
 log = logging.getLogger(__name__)
 
@@ -83,7 +83,7 @@ async def get_combination(ctx: GameContext, *,
 
     max_tries = 5
     for attempt in range(1, max_tries + 1):
-        raw = await ctx.prompt(f'Combination [attempt {attempt}/{max_tries}]')
+        raw = await prompt_with_talk(ctx, f'Combination [attempt {attempt}/{max_tries}]')
         if raw is None:
             break
         ans = raw.strip()
@@ -250,7 +250,7 @@ async def _elevator_session(ctx: GameContext, player) -> None:
         except ValueError:
             processor = getattr(ctx.client, 'command_processor', None)
             if processor:
-                await processor.process_input(raw.strip(), ctx=ctx)
+                close_if_quit(ctx, await processor.process_input(raw.strip(), ctx=ctx))
             else:
                 await ctx.send(f'Please enter a level number (1–{len(available)}) or [L] Leave.')
 

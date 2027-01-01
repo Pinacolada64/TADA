@@ -104,6 +104,7 @@ Go `down` from the first room. New characters have 1,000 silver in hand,
 | S8 | `HEALER`, when you're hurt | you can buy back some or all of your hit points |
 | S9 | `INN`, and rest there | you're warned that it ends your visit, and you're stronger when you come back. Only once a day |
 | S10 | Meet a friend in the Inn or the Healer's Den | you see each other arrive and leave, `say` works there, and `look` shows the place and who's in it |
+| S11 | Meet a friend in the Shoppe, a guild HQ or Jake's Stable, and use `say`, `pose` and `look` at the different menus | your friend sees them, and the menu asks you again |
 
 ## The Wall Bar & Grill
 

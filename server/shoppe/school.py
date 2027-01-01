@@ -15,6 +15,7 @@ dialogue tree, no room, no prerequisite.
 import logging
 
 from network_context import GameContext
+from presence import prompt_with_talk
 
 log = logging.getLogger(__name__)
 
@@ -79,7 +80,7 @@ async def main(ctx: GameContext) -> None:
         await ctx.send('Ye do not have enough gold.')
         return
 
-    raw = await ctx.prompt(
+    raw = await prompt_with_talk(ctx,
         'Y/N',
         preamble_lines=['Do ye wish shield training? Y/N'])
     if raw is None or raw.strip().upper() != 'Y':

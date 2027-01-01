@@ -47,6 +47,7 @@ from bar.ally_data import AllyFlags
 from bar.allies import owned_allies
 from base_classes import PlayerMoneyTypes
 from network_context import GameContext
+from presence import prompt_with_commands, prompt_with_talk
 
 log = logging.getLogger(__name__)
 
@@ -139,7 +140,7 @@ async def _buy_ration(ctx: GameContext, ration_num: int) -> None:
         await ctx.send('You do not have enough silver.')
         return
 
-    raw = await ctx.prompt(
+    raw = await prompt_with_talk(ctx,
         'Confirm (Y/N)',
         preamble_lines=[f"You choose {chosen['name']} for {price} silver? (Y/N)"])
     if not raw or raw.strip().upper() != 'Y':
@@ -175,7 +176,7 @@ async def _buy_item(ctx: GameContext, item_num: int) -> None:
         await ctx.send('You do not have enough silver.')
         return
 
-    raw = await ctx.prompt(
+    raw = await prompt_with_talk(ctx,
         'Confirm (Y/N)',
         preamble_lines=[f'You choose {name} for {price} silver? (Y/N)'])
     if not raw or raw.strip().upper() != 'Y':
@@ -212,7 +213,7 @@ async def _train_horse(ctx: GameContext) -> None:
         await ctx.send('Thy mount already IS trained!')
         return
 
-    raw = await ctx.prompt(
+    raw = await prompt_with_talk(ctx,
         'Confirm (Y/N)',
         preamble_lines=[f'Ye want me to train yer horse for {_TRAIN_COST} silver? (Y/N)'])
     if not raw or raw.strip().upper() != 'Y':
@@ -303,7 +304,7 @@ async def _stable_session(ctx: GameContext) -> None:
             ' 7) Bucket of Water 14) Rope',
             '',
         ])
-        raw = await ctx.prompt(f'{_NPC}: "->"')
+        raw = await prompt_with_commands(ctx, f'{_NPC}: "->"')
         if not raw or not raw.strip() or raw.strip().upper() == 'Q':
             return
 

@@ -3,6 +3,7 @@ import logging
 import os
 
 from network_context import GameContext
+from presence import prompt_with_commands, prompt_with_talk
 
 log = logging.getLogger(__name__)
 
@@ -109,7 +110,7 @@ async def main(ctx: GameContext) -> None:
         if is_guild:
             await ctx.send(f'(Plus {_DESERT_HONOR_PENALTY} honor penalty for deserting your Guild!)')
 
-        raw = await ctx.prompt(
+        raw = await prompt_with_commands(ctx,
             'Which',
             preamble_lines=['Which? (1-5, [Q] Leave, ? to re-list)'])
         if raw is None:
@@ -148,7 +149,7 @@ async def main(ctx: GameContext) -> None:
 
         # Confirm
         sigil_str = f' {sigil}' if sigil else ''
-        raw = await ctx.prompt(
+        raw = await prompt_with_talk(ctx,
             'Confirm (Y/N)',
             preamble_lines=[f"Join {label}{sigil_str}? (Y/N)"])
         if raw is None or raw.strip().upper() != 'Y':

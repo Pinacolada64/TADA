@@ -25,6 +25,7 @@ from bar.ally_data import ALLY_STRENGTH_MAX, Ally, AllyFlags
 from bar.allies import owned_allies, pick_ally
 from base_classes import PlayerMoneyTypes
 from network_context import GameContext
+from presence import prompt_with_commands, prompt_with_talk
 
 log = logging.getLogger(__name__)
 
@@ -47,7 +48,7 @@ _COST_TRACKING   = 750
 async def _confirm_and_charge(ctx: GameContext, ally: Ally, label: str, cost: int) -> bool:
     """Prompt for confirmation, then charge *cost* gold.  Returns True on success."""
     player = ctx.player
-    raw = await ctx.prompt(
+    raw = await prompt_with_talk(ctx,
         'Confirm (y/N)',
         preamble_lines=[f'Ye want {ally.name} {label} for {cost} gold? y/N'])
     if not raw or raw.strip().upper() != 'Y':
@@ -171,7 +172,7 @@ async def _guild_session(ctx: GameContext, player) -> None:
             '5) Tracking training',
             '',
         ])
-        raw = await ctx.prompt(f'{_NPC}: "->"')
+        raw = await prompt_with_commands(ctx, f'{_NPC}: "->"')
         if not raw or not raw.strip() or raw.strip().upper() == 'Q':
             return
 

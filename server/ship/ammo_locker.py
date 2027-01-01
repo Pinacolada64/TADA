@@ -10,6 +10,7 @@ import logging
 import os
 
 from network_context import GameContext
+from presence import prompt_with_commands, prompt_with_talk
 from table import Table, Column, Align
 
 log = logging.getLogger(__name__)
@@ -99,7 +100,7 @@ async def main(ctx: GameContext) -> None:
         lines.append('')
         await ctx.send(lines)
 
-        raw = await ctx.prompt(
+        raw = await prompt_with_commands(ctx,
             'Your Choice',
             preamble_lines=['Your Choice (?=List, [Q] Leave)'])
         if raw is None:
@@ -128,7 +129,7 @@ async def main(ctx: GameContext) -> None:
             continue
 
         await ctx.send(f"You choose {matched['name']} for {price} silver? ")
-        raw = await ctx.prompt('AFFIRMATIVE? (Y/N)')
+        raw = await prompt_with_talk(ctx, 'AFFIRMATIVE? (Y/N)')
         if raw is None or raw.strip().upper() != 'Y':
             continue
 
