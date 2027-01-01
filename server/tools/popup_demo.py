@@ -6,10 +6,11 @@ It doesn't connect to anything. From the server/ folder, run:
     .venv/bin/python3 tools/popup_demo.py
 
 F1 (or Ctrl-O) opens the window, Tab moves between its parts, Space or
-Enter presses one, Esc closes it, and Ctrl-C quits.
+Enter presses one, Esc closes it, and Ctrl-C quits. The mouse works in the
+window too.
 
-tada_client.py's settings window is built from the same five steps. Try
-changing things: the title, the wording, or a second Checkbox.
+tada_client.py's settings window is built from the same six steps. Try
+changing things: the title, the colors, or a second Checkbox.
 """
 from prompt_toolkit import Application
 from prompt_toolkit.filters import Condition
@@ -17,6 +18,7 @@ from prompt_toolkit.key_binding import KeyBindings
 from prompt_toolkit.layout.containers import (
     ConditionalContainer, Float, FloatContainer, HSplit)
 from prompt_toolkit.layout.layout import Layout
+from prompt_toolkit.styles import Style
 from prompt_toolkit.widgets import Button, Checkbox, Dialog, Label, TextArea
 
 # What the program remembers. The window only changes these values.
@@ -53,9 +55,14 @@ def close_popup():
 
 echo_box = Checkbox(text='Show what I type in the output')
 echo_box.show_scrollbar = False     # one line has nothing to scroll
+echo_box.select_character = 'X'
 window = Dialog(
     title='Settings',
-    body=HSplit([Label('Space turns this on or off:'), echo_box]),
+    body=HSplit([
+        echo_box,
+        Label(''),
+        Label('Space or a click turns it on or off.', style='class:hint'),
+    ]),
     buttons=[Button('Save', handler=save), Button('Cancel', handler=close_popup)],
 )
 
@@ -91,9 +98,34 @@ def quit_demo(event):
     event.app.exit()
 
 
-# Step 5: put it together and run it.
+# Step 5: choose the colors. "bg:" is the background, and the other color is
+# the text. They're web colors: #rrggbb. The Dialog draws its own shadow.
+colors = Style.from_dict({
+    'dialog.body':              'bg:#c8ccd8 #1a1a2e',
+    'dialog.body frame.border': '#3f51a0',
+    'dialog.body frame.label':  'bg:#f0a500 #000000 bold',      # the title
+    'button':                   'bg:#3f51a0 #ffffff',
+    'button.focused':           'bg:#f0a500 #000000 bold',
+    'setting-focused':          'bg:#ffffff #000000 bold',      # our own name
+    'hint':                     '#555b70',                      # this one too
+    'text-area':                'bg:#1a1a2e #e0e0e0',
+    'shadow text-area':         'bg:#08080f #555566',    # text under the shadow
+})
+
+
+def echo_box_style():
+    # Light up the checkbox while the keyboard is on it.
+    return 'class:setting-focused' if app.layout.has_focus(echo_box) else ''
+
+
+echo_box.window.style = echo_box_style
+
+
+# Step 6: put it together and run it. The mouse is only switched on while the
+# window is open, so you can still select and copy text the rest of the time.
 app = Application(layout=Layout(everything, focused_element=typing),
-                  key_bindings=keys, full_screen=True)
+                  key_bindings=keys, style=colors, full_screen=True,
+                  mouse_support=popup_is_open)
 
 if __name__ == '__main__':
     app.run()

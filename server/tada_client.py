@@ -60,11 +60,16 @@ _STYLE = Style.from_dict({
     'input-field':         'bg:#0f3460 #e0e0e0',
     'prompt-mark':         '#f0a500 bold',
     # F1 settings window -- these names are prompt_toolkit's own
-    'dialog.body':         'bg:#16213e #e0e0e0',
-    'dialog frame.label':  '#f0a500 bold',
-    'dialog.body shadow':  'bg:#000000',
-    'button.focused':      'bg:#f0a500 #000000',
-    'checkbox-selected':   '#f0a500 bold',
+    # (except setting-focused and hint).
+    'dialog.body':              'bg:#c8ccd8 #1a1a2e',
+    'dialog.body frame.border': '#3f51a0',
+    'dialog.body frame.label':  'bg:#f0a500 #000000 bold',
+    # where the shadow falls on the output area; has to come after output-field
+    'shadow output-field':      'bg:#08080f #555566',
+    'button':                   'bg:#3f51a0 #ffffff',
+    'button.focused':           'bg:#f0a500 #000000 bold',
+    'setting-focused':          'bg:#ffffff #000000 bold',
+    'hint':                     '#555b70',
 })
 
 # ---------------------------------------------------------------------------
@@ -336,6 +341,10 @@ def _build_app(state: ClientState) -> tuple[Application, Buffer, Buffer]:
 
     echo_checkbox = Checkbox(text='Echo typed input in output')
     echo_checkbox.show_scrollbar = False   # one line has nothing to scroll
+    echo_checkbox.select_character = 'X'
+    # Light up the option while the keyboard is on it, like the buttons do.
+    echo_checkbox.window.style = lambda: (
+        'class:setting-focused' if layout.has_focus(echo_checkbox) else '')
 
     def _close_settings():
         state.settings_open = False
@@ -350,7 +359,8 @@ def _build_app(state: ClientState) -> tuple[Application, Buffer, Buffer]:
         body=HSplit([
             echo_checkbox,
             Label(''),
-            Label('Tab: next   Space: change   Esc: cancel'),
+            Label('Tab: next   Space: change   Esc: cancel', style='class:hint'),
+            Label('You can click things, too.', style='class:hint'),
         ]),
         buttons=[
             Button('Save', handler=_save_settings),
@@ -446,7 +456,9 @@ def _build_app(state: ClientState) -> tuple[Application, Buffer, Buffer]:
         key_bindings=kb,
         style=_STYLE,
         full_screen=True,
-        mouse_support=False,
+        # Only while the settings window is open. Otherwise the terminal
+        # keeps the mouse, so selecting text to copy works as usual.
+        mouse_support=settings_open,
     )
     app._input_future = None
     return app, output_buffer, input_buffer

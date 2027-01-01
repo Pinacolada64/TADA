@@ -26,6 +26,7 @@ class TestSettingsWindow(unittest.IsolatedAsyncioTestCase):
         self.pipe = pipe.__enter__()
         self.addCleanup(pipe.__exit__, None, None, None)
         self.app.input, self.app.output = self.pipe, DummyOutput()
+        self.app.renderer.output = self.app.output
         self.app.ttimeoutlen = 0.01     # don't wait long after a lone Esc
         self.app.timeoutlen = 0.01
         self.task = asyncio.ensure_future(self.app.run_async())
@@ -57,6 +58,27 @@ class TestSettingsWindow(unittest.IsolatedAsyncioTestCase):
         await self.press(CTRL_O, ' ', TAB, TAB, '\r')
         self.assertFalse(self.state.settings_open)
         self.assertFalse(self.state.echo_input)
+
+    async def test_mouse_is_only_taken_while_the_window_is_open(self):
+        self.assertFalse(self.app.mouse_support())      # so copying text works
+        await self.press(F1)
+        self.assertTrue(self.app.mouse_support())
+        await self.click('[ ] Echo')
+        await self.click('Save')
+        self.assertTrue(self.state.echo_input)
+        self.assertFalse(self.app.mouse_support())
+
+    async def click(self, text):
+        """Left-click the first place *text* appears on the screen."""
+        screen = self.app.renderer.last_rendered_screen
+        for y in range(screen.height):
+            row = ''.join(screen.data_buffer[y][x].char for x in range(80))
+            if text in row:
+                x = row.index(text) + 1     # mouse reports count from 1
+                # SGR mouse report: M = button down, m = button up
+                await self.press(f'\x1b[<0;{x};{y + 1}M', f'\x1b[<0;{x};{y + 1}m')
+                return
+        self.fail(f'{text!r} is not on the screen')
 
     async def test_half_typed_command_survives_the_window(self):
         sent = self.app._input_future = asyncio.get_running_loop().create_future()
