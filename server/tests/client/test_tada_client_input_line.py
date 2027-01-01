@@ -5,17 +5,24 @@ input line sometimes cut off some of the text. It was a one-row window that
 slid sideways to fit long input, and didn't slide back when text was
 deleted, so the start stayed hidden. A prompt as wide as the screen hid all
 of the typing. Now the input line wraps and grows instead.
+
+What Ryan had seen was this: a message arriving from the server replaced the
+prompt, so '[5:04 PM] main> look' became 'mainlook'.
 """
 from __future__ import annotations
 
 import asyncio
+import types
 import unittest
+from unittest.mock import MagicMock
 
 from prompt_toolkit.data_structures import Size
 from prompt_toolkit.input import create_pipe_input
 from prompt_toolkit.output import DummyOutput
 
+import net_common as nc
 import tada_client as tc
+from network_context import GameContext
 
 ROWS, COLUMNS = 24, 60
 BACKSPACE, HOME = '\x7f', '\x01'
@@ -85,6 +92,42 @@ class TestInputLine(unittest.IsolatedAsyncioTestCase):
         self.assertIn('END', self.rows()[-1])
         await self.press(HOME)
         self.assertTrue(self.rows()[0].startswith('> x'))
+
+    async def test_a_message_arriving_leaves_the_prompt_alone(self):
+        # The server's own code makes the messages here, so this also notices
+        # if the server changes how it sends prompts.
+        to_client, from_client = asyncio.Queue(), asyncio.Queue()
+
+        class Server:
+            clients = {}
+
+            async def send_message(self, writer, message):
+                await to_client.put(nc.to_jsonb(message) + b'\n')
+
+        ctx = GameContext.for_guest(types.SimpleNamespace(readline=from_client.get),
+                                    MagicMock(), Server(), MagicMock())
+        ctx.set_prompt('main')
+        tasks = [
+            asyncio.ensure_future(tc._receive_loop(
+                types.SimpleNamespace(readline=to_client.get),
+                self.output, self.state, self.app)),
+            asyncio.ensure_future(ctx.prompt('Name your horse')),
+        ]
+        await asyncio.sleep(0.1)
+        await self.press('Silv')
+        before = self.rows()
+        self.assertIn('Name your horse> Silv', before[0])
+        await ctx.send('Alexa says, "Hello there!"')
+        await asyncio.sleep(0.1)
+        self.assertIn('Hello there!', self.output.text)
+        self.assertEqual(self.rows(), before)
+
+        # A real new prompt still replaces the old one.
+        tasks.append(asyncio.ensure_future(ctx.prompt('Are you sure')))
+        await asyncio.sleep(0.1)
+        self.assertIn('Are you sure> Silv', self.rows()[0])
+        for task in tasks:
+            task.cancel()
 
 
 if __name__ == '__main__':

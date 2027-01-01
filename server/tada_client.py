@@ -381,7 +381,12 @@ async def _receive_loop(
             if 'mode' in msg:
                 state.mode = msg['mode']
 
-            if 'prompt' in msg and msg['prompt']:
+            # A real prompt comes in a message of its own, with no lines.
+            # Messages with lines have a 'prompt' too, but it's only the
+            # server's short name for where you are ('main'). Using that
+            # turned '[5:04 PM] main> look' into 'mainlook' whenever
+            # somebody spoke while you were typing.
+            if msg.get('prompt') and not lines:
                 state.prompt_text = msg['prompt']
 
             if 'user_id' in msg:
