@@ -18,8 +18,10 @@ import net_common
 import scenery
 from base_classes import Map
 from commands.editscenery import EditSceneryCommand
+from menu_system import format_menu_lines
 from scenery import data, state
 from scenery.editor import SceneryEdit, _sentences
+from scenery.editor_help import GUIDES, state_names
 from scenery.file_text import file_text
 from tests.admin.editor_ctx import EditorCtx
 
@@ -193,6 +195,66 @@ class TestRenaming(EditorCase):
         self.assertEqual(up['unless'], {'cord': 'hung'})
         self.assertEqual(edit.objects(8, 252)[1]['same_as'], '5/cord')
         self.assertEqual(edit.problems(8), [])
+
+
+class TestHelp(EditorCase):
+
+    async def test_the_guides_example_works_as_written(self):
+        """The steps under '?' in the first menu, typed in the order given."""
+        guide = '\n'.join(GUIDES['main'])
+        typed = ['r', 'a', 'branch', 'whole', 'A branch hangs over the path.',
+                 'It creaks in the wind.', 'a', 'broken', '1', 'A broken branch lies here.', '',
+                 '@State: whole (start)', 'g', '1', '@Player sees', 'The branch snaps!',
+                 '@Changes to', '@broken', '', '', '', '', 's', '']
+        for words in typed:
+            if words and not words.startswith('@'):
+                self.assertIn(f'|command|{words}|reset|', guide)
+        await self.play(*typed, level=2, room=2)
+        self.assertEqual(self.file(2), {'2': [{'name': 'branch', 'states': {
+            'whole': {'room': 'A branch hangs over the path.', 'look': 'It creaks in the wind.',
+                      'on': {'east': {'say': 'The branch snaps!', 'become': 'broken'}}},
+            'broken': {'room': 'A broken branch lies here.'}}}]})
+
+    async def test_a_state_name_from_the_list(self):
+        names = state_names(['sound', 'cracked', 'broken'])[1]
+        self.assertNotIn('cracked', names)      # it has that one already
+        ctx = await self.play('r', '@planks', 'a', str(names.index('burned out') + 1),
+                              '', '', '', 's', '')
+        self.assertIn('States it has now: sound, cracked, broken.', ctx.text)
+        self.assertEqual(list(self.file(8)['5'][0]['states'])[-1], 'burned out')
+
+    async def test_a_number_that_is_not_in_the_list(self):
+        ctx = await self.play('r', '@planks', 'a', '99', '', '', '')
+        self.assertIn('The numbers go from 1 to', ctx.text)
+
+    async def test_every_line_of_every_menu_has_help(self):
+        seen = []
+
+        def look_at(ctx, menu):
+            seen.append(menu.rendered_title)
+            for item in menu.selectable:
+                self.assertTrue(item.help_text, f'{menu.rendered_title}: {item.text}')
+            self.assertIn(['?'], [item.shortcuts for item in menu.selectable])
+            return format_menu_lines(ctx, menu)
+
+        with patch('menu_system.format_menu_lines', look_at):
+            # "?" on each menu, on the way to a rule and an action
+            await self.play('?', '', 'r', '?', '', '2', '?', '', '5', '?', '', '4', '?', '',
+                            '', '', '', '1', '6', '4', '?', '', '', '', '', '')
+        self.assertEqual(len(set(seen)), 8, seen)
+
+    async def test_an_object_in_plain_words(self):
+        ctx = await self.play('r', '@planks', 'e', '', '', '', '')
+        for words in ('It starts out "sound".',
+                      'If a player goes up, then they lose 1 to 6 hit points, they can\'t go that '
+                      'way and it turns "broken" (33 times in 100), but not while the rope is '
+                      '"tied".',
+                      'After 24 hours it turns "sound" by itself.'):
+            self.assertIn(words, ctx.text)
+        ctx = await self.play('a', '@1/38 trap door', 'e', '', '', '')
+        self.assertIn('Nothing changes it, so it stays like this.', ctx.text)
+        ctx = await self.play('a', '@1/38 skeleton', 'e', '', '', '')
+        self.assertIn('then they get #174 iron key and it turns "empty".', ctx.text)
 
 
 class TestFileText(unittest.TestCase):

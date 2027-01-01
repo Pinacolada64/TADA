@@ -132,7 +132,8 @@ async def pick(ctx, title: str, choices: list[tuple[str, object]]):
     None if they pressed Enter."""
     menu = Menu(title=title)
     for label, _ in choices:
-        menu.add_item(MenuItem(text=label, action=pick))   # never run, only chosen
+        menu.add_item(MenuItem(text=label, action=pick,    # never run, only chosen
+                               help_text='Type this number to choose it.'))
     while True:
         await print_menu(ctx, menu)
         choice = await get_user_choice(ctx, menu, stack_depth=2)
