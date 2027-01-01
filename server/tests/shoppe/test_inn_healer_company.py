@@ -194,10 +194,15 @@ class TestCompany(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(visitor.sent[-1], 'You might never see it again.')
         self.assertEqual(len(list(visitor.player.inventory.entries())), 1)
 
-    async def test_look_in_the_shoppe(self):
-        visitor = await self._visitor()
-        await LookCommand().execute(visitor)
-        self.assertIn('Shoppe', visitor.sent)
+    async def test_commands_in_the_shoppe(self):
+        """'look' opened [L] Player List, and 'whisper' went to the [W]izard."""
+        from shoppe.main import _shoppe_session
+        ann = await self._at('Ann', 'Shoppe')
+        visitor = await self._visitor('look', 'pose waves.', 'say Hi', 'x')
+        await _shoppe_session(visitor, visitor.player)
+        self.assertTrue(any('Torchlight' in str(l) for l in visitor.sent))
+        self.assertIn('Rulan waves.', ann.sent)
+        self.assertIn('Rulan says, "Hi"', ann.sent)
 
     async def test_pose(self):
         for area, main in ((INN, inn_main), (DEN, healer_main)):
