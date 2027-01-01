@@ -1,0 +1,38 @@
+{
+  "about": [
+    "Lines for the regulars at the Inn. The server picks one every minute or so",
+    "while a player is there. To add one, put it in quotes on a line of its own,",
+    "with a comma after every line except the last in each list.",
+    "Changes show up the next time somebody walks into an empty Inn."
+  ],
+  "bard": [
+    "The bard tunes a lute, winces, and tunes it again.",
+    "The bard sings, \"Oh, down went the hero with torch burning bright, and up came the torch by itself, late that night...\"",
+    "The bard hums something slow and sad, then notices the empty tip jar and plays something quicker.",
+    "\"This next one has forty-one verses,\" says the bard. Somebody groans.",
+    "The bard sings, \"She asked for a ring and he brought her a sword. She married the sword, for the man had her bored...\"",
+    "\"Do something heroic, would you?\" the bard says. \"I'm short a last verse.\"",
+    "The bard strums a cheerful tune. A few travellers tap their feet.",
+    "\"What rhymes with Djinn?\" mutters the bard. \"Besides inn. I've used inn.\""
+  ],
+  "dwarf": [
+    "The grumpy dwarf glares into his mug. \"Call this ale? I've licked wetter rocks.\"",
+    "\"No, I did NOT take your silver,\" the grumpy dwarf growls. \"That's the OTHER dwarf. Everybody asks.\"",
+    "The grumpy dwarf moves his stool away from the bard. Then he moves it again.",
+    "\"Adventurers,\" the grumpy dwarf mutters. \"Always tracking mud in and bleeding on things.\"",
+    "\"In my day, we dug our OWN dungeons,\" says the grumpy dwarf.",
+    "The grumpy dwarf almost smiles, catches himself, and scowls twice as hard.",
+    "\"Straw beds,\" the grumpy dwarf grumbles. \"What's wrong with a nice flat stone?\"",
+    "\"What are YOU looking at?\" says the grumpy dwarf."
+  ],
+  "traveler": [
+    "\"Don't set foot in the Great Desert without a compass,\" says the traveler. \"I walked in circles for a week.\"",
+    "The traveler leans closer. \"There's a dwarf on the first level with quick fingers. Mind your silver.\"",
+    "\"They say the Blue Djinn in the Wall Bar & Grill will send thugs after anyone, if you pay him,\" the traveler whispers.",
+    "\"If something looks suspicious, examine it before you pick it up,\" says the traveler, showing you a scarred hand.",
+    "\"There's no shame in running from a monster,\" says the traveler. \"I've done it on every level.\"",
+    "\"Ordinary weapons won't do for a werewolf,\" says the traveler. \"Silver, my friend. Silver.\"",
+    "The traveler unrolls a map, turns it around, turns it back, and puts it away.",
+    "The traveler shakes the dust out of a cloak. The Innkeeper sighs and reaches for the broom."
+  ]
+}

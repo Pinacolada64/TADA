@@ -494,7 +494,8 @@ Merchant's annex interaction loop. Entry point: `main(ctx)`.
 booby-trap items), `shoppe/locker.py` (253 lines — Private Locker),
 `shoppe/school.py` (Formal Shield Training — see the changelog section),
 `shoppe/healer.py` (Healer's Den — `HEALER` at the Shoppe prompt),
-`shoppe/inn.py` (the Inn — `INN` at the Shoppe prompt).
+`shoppe/inn.py` (the Inn — `INN` at the Shoppe prompt),
+`shoppe/inn_regulars.py` (the Inn's bard, dwarf and traveler: `regulars(ctx, area)`).
 
 ---
 

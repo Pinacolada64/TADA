@@ -256,7 +256,8 @@ _AREA_DESCRIPTIONS = {
               'underground air.',
     'inn': 'The Innkeeper stands ready to greet travellers. His stores of '
            'food and drink are close at hand, and beyond them are rooms '
-           'with beds of straw.',
+           'with beds of straw. A bard plays by the fire, a grumpy dwarf '
+           'hunches over his mug, and a traveler is happy to talk.',
     'bar': 'The Wall Bar & Grill is dim and smoky. Tables stand around the '
            'room, each with somebody doing business behind it, and Mundo '
            'the bouncer keeps an eye on everyone.',

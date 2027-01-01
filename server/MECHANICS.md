@@ -1028,6 +1028,10 @@ No SPUR-source mechanic exists for wager/stakes (gold only changes hands via win
   not in master's or skip's `SPUR-code/`. Departures: one rest a day (v3.0
   used up the day's play time instead) and hit points stop at 25 + level
   (27 + level for Ogres). v3.0's room entrance (`rc=7`) isn't ported.
+- ✅ **Regulars in the Inn** (`shoppe/inn_regulars.py`, `inn_chatter.json`) —
+  a bard, a grumpy dwarf and a traveler with rumors say something every
+  minute or two while a player is there. They don't answer players. Not in
+  SPUR.
 - ✅ **Company in the Inn and Healer's Den** (`presence.py`'s `visit_area()` /
   `prompt_in_area()`) — players there see each other arrive and leave, get
   an "Also here:" line, and can talk with `SAY` at any prompt; `LOOK` shows
