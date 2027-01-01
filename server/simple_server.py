@@ -1266,9 +1266,7 @@ class Server:
                 exits_str = room.exits_txt(client_ctx)
                 if exits_str:
                     tail += ['', f"Ye may travel {exits_str}."]
-            # Guests start with debug mode on, like everyone, but these lines
-            # give away secrets.
-            if debug and not isinstance(player, GuestPlayer):
+            if debug:
                 room_flags = getattr(room, 'flags', None) or []
                 if room_flags:
                     tail.append(f"[DEBUG] Room flags: {', '.join(room_flags)}")

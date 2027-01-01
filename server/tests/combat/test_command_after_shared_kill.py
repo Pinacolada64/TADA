@@ -11,6 +11,7 @@ Run with:
 """
 from __future__ import annotations
 
+import asyncio
 import unittest
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -51,10 +52,13 @@ class TestTypedAfterTheKill(unittest.IsolatedAsyncioTestCase):
         async def prompt(*args, **kwargs):
             if killed:
                 session._done.set()
+                # The killer keeps the lock while they're asked about a new
+                # ally. Nobody else may have to wait for that answer.
+                await session._lock.acquire()
             return text
         ctx.prompt = prompt
         with patch.object(session, '_swing') as swing:
-            await session._lead_rounds(ctx)
+            await asyncio.wait_for(session._lead_rounds(ctx), timeout=2)
         swing.assert_not_called()
         return session, ctx
 
