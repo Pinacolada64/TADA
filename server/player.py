@@ -995,6 +995,9 @@ class Player:
         >>> print(f"{shaia.name} ...... {shaia.print_stat([PlayerStat.INT])}")  # the longer method
         Shaia ...... Int: 18
         """
+        self.stats[stat] = value
+        self.unsaved_changes = True
+        return stat
 
     def get_stat(self, stat: "PlayerStat") -> int | None:
         """
