@@ -78,6 +78,7 @@ class TestEditPlayerOnlineLiveSync(unittest.IsolatedAsyncioTestCase):
         # unrelated flag (Expert Mode, main menu item 7 -> flag 1), then
         # confirms the save prompt.
         admin = Player(name='Railbender', id='Railbender')
+        admin.set_flag(PlayerFlags.ADMIN)
         live_ctx = _FakeCtx(player=live_player)
         other_client = SimpleNamespace(ctx=live_ctx)
         ctx = _FakeCtx(
@@ -94,6 +95,26 @@ class TestEditPlayerOnlineLiveSync(unittest.IsolatedAsyncioTestCase):
         # ...and her live-picked-up item survived the round trip instead of
         # being reverted to the stale pre-session snapshot.
         self.assertTrue(live_player.inventory.find(name='MAGIC RING'))
+
+    async def test_dungeon_master_cannot_use_another_characters_admin_flag(self):
+        """ctx.player is the edited character while the menus are open, so
+        an admin being edited must not count as an admin editing."""
+        Player(name='Gadget', id='Gadget').save(force=True)
+        target = Player(name='Gadget', id='Gadget')
+        target.set_flag(PlayerFlags.ADMIN)
+        dm = Player(name='Rulan', id='Rulan')
+        dm.set_flag(PlayerFlags.DUNGEON_MASTER)
+        from commands.editplayer import _flags_menu
+        probe = _FakeCtx(player=target)
+        item = [i.text for i in _flags_menu(probe).selectable].index(PlayerFlags.ADMIN.value) + 1
+        ctx = _FakeCtx(
+            player=dm,
+            server=SimpleNamespace(weapons=[], clients={'a': SimpleNamespace(ctx=_FakeCtx(player=target))}),
+            responses=['7', str(item), '', '', 'y'],
+        )
+        await EditPlayerCommand().execute(ctx, 'gadget')
+        self.assertIn('Only an Administrator can change that.', ctx.sent)
+        self.assertTrue(target.query_flag(PlayerFlags.ADMIN))
 
 
 if __name__ == '__main__':
