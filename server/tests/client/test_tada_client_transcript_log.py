@@ -85,5 +85,71 @@ class TestTypedInputIsNotEchoed(unittest.IsolatedAsyncioTestCase):
         self.assertIn('> look\n> ^^\n', tc._transcript_fp.getvalue())
 
 
+class TestPasswordsStayOutOfTheTranscript(unittest.IsolatedAsyncioTestCase):
+    """Players are asked to share their --log files, so no password may end
+    up in one, or on screen with the F1 echo setting on."""
+
+    async def play(self, typed, echo=False):
+        """Type each (prompt, text). Returns what was sent, the screen and the log."""
+        self.addCleanup(setattr, tc, '_transcript_fp', tc._transcript_fp)
+        tc._transcript_fp = io.StringIO()
+        buf, state = Buffer(name='output'), tc.ClientState()
+        state.connected, state.echo_input = True, echo
+        steps, sent = iter(typed), []
+
+        async def get_input(app):
+            state.prompt_text, text = next(steps, ('', None))
+            return text
+
+        async def send(writer, message):
+            sent.append(message['text'])
+
+        with patch.object(tc, '_get_input', get_input), patch.object(tc, '_send_message', send):
+            await tc._input_loop(MagicMock(), buf, state, MagicMock(is_running=False))
+        return sent, buf.text, tc._transcript_fp.getvalue()
+
+    async def test_every_password_prompt(self):
+        for prompt in ('Choose a password', 'Confirm password', 'Current password',
+                       'New password', 'Confirm new password', '[12:55] Password> '):
+            for echo in (False, True):
+                with self.subTest(prompt=prompt, echo=echo):
+                    sent, screen, saved = await self.play([(prompt, 'sekrit'), ('main> ', 'look')], echo)
+                    self.assertEqual(sent, ['sekrit', 'look'])
+                    self.assertNotIn('sekrit', screen + saved)
+                    self.assertIn('> (password hidden)\n> look', saved)
+
+    async def test_password_after_a_command(self):
+        for command in ('connect alexa', 'CON alexa', 'login alexa', 'new alexa', 'create alexa'):
+            with self.subTest(command=command):
+                sent, screen, saved = await self.play(
+                    [('login> ', f'{command} sekrit'), ('login> ', '^^')], echo=True)
+                self.assertEqual(sent, [f'{command} sekrit'] * 2)
+                self.assertNotIn('sekrit', screen + saved)
+                self.assertIn(f'> {command} (password hidden)', saved)
+
+    async def test_recall_skips_passwords(self):
+        sent, screen, saved = await self.play(
+            [('main> ', 'look'), ('New password> ', 'sekrit'), ('main> ', '^^')])
+        self.assertEqual(sent, ['look', 'sekrit', 'look'])
+        self.assertNotIn('sekrit', screen + saved)
+
+    async def test_password_that_looks_like_a_recall(self):
+        sent, _, _ = await self.play([('main> ', 'look'), ('New password> ', '^0')])
+        self.assertEqual(sent, ['look', '^0'])
+
+    async def test_ordinary_text_is_left_alone(self):
+        _, _, saved = await self.play([('login> ', 'connect guest'), ('main> ', 'say my new sword is here')])
+        self.assertEqual(saved, '> connect guest\n> say my new sword is here\n')
+
+    def test_random_password_is_shown_but_not_saved(self):
+        self.addCleanup(setattr, tc, '_transcript_fp', tc._transcript_fp)
+        tc._transcript_fp = io.StringIO()
+        buf = Buffer(name='output')
+        tc._append_output(buf, ['Your random password is: bofatu', 'Is this OK?'])
+        self.assertIn('bofatu', buf.text)
+        self.assertEqual(tc._transcript_fp.getvalue(),
+                         'Your random password is: (password hidden)\nIs this OK?\n')
+
+
 if __name__ == '__main__':
     unittest.main()

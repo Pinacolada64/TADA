@@ -284,6 +284,25 @@ def _logging_indicator_fragments():
     _build_app's locals) so it's unit-testable on its own."""
     return [('class:status-bar-logging', 'Logging ' if _transcript_fp is not None else '')]
 
+# Passwords never go in the transcript, which players are asked to share.
+_HIDDEN = '(password hidden)'
+# Commands that can have a password after them: 'connect alexa ...'
+_PASSWORD_COMMAND_RE = re.compile(
+    r'^((?:connect|con|login|new|create|newplayer|password|passwd)\s+\S+\s+)\S.*$', re.IGNORECASE)
+# The server makes one up if you ask it to (commands/new_player.py)
+_RANDOM_PASSWORD_RE = re.compile(r'(random password is: ).*', re.IGNORECASE)
+
+def _at_password_prompt(state: ClientState) -> bool:
+    """Is the server asking for a password ('Choose a password', 'Confirm
+    new password', ...)?"""
+    return 'password' in state.prompt_text.lower()
+
+def _hide_password(state: ClientState, text: str) -> str:
+    """What the player typed, in a form that's safe to show or save."""
+    if text and _at_password_prompt(state):
+        return _HIDDEN
+    return _PASSWORD_COMMAND_RE.sub(lambda match: match.group(1) + _HIDDEN, text)
+
 def _log_typed(text: str) -> None:
     """Add what the player typed to the --log transcript. It may not be echoed
     on screen (see _show_typed()), but the log makes no sense without it."""
@@ -294,7 +313,9 @@ def _log_typed(text: str) -> None:
 def _append_output(output_buffer: Buffer, lines: list[str]) -> None:
     """Append lines to the output buffer, trimming old content if needed."""
     if _transcript_fp is not None and lines:
-        _transcript_fp.write('\n'.join(lines) + '\n')
+        _transcript_fp.write('\n'.join(
+            _RANDOM_PASSWORD_RE.sub(lambda match: match.group(1) + _HIDDEN, line)
+            for line in lines) + '\n')
         _transcript_fp.flush()
     text = output_buffer.text
     existing = text.split('\n') if text else []
@@ -317,7 +338,9 @@ def _append_output(output_buffer: Buffer, lines: list[str]) -> None:
 
 def _show_typed(output_buffer: Buffer, state: ClientState, text: str) -> None:
     """Echo what the player typed into the output area, if the F1 setting is
-    on. The --log transcript gets it exactly once either way."""
+    on. The --log transcript gets it exactly once either way. Passwords are
+    hidden in both."""
+    text = _hide_password(state, text)
     if state.echo_input:
         _append_output(output_buffer, [f'> {text}'])   # also writes the log
     else:
@@ -755,7 +778,10 @@ async def _input_loop(
         if text:
             _show_typed(output_buffer, state, text)
             app.invalidate()
-        history_match = _HISTORY_RECALL_RE.match(text)
+        # A password is sent as it is: '^1' isn't a recall there, and '^^'
+        # later on mustn't repeat it on screen.
+        is_password = _at_password_prompt(state)
+        history_match = None if is_password else _HISTORY_RECALL_RE.match(text)
         if history_match:
             token = history_match.group(1)
             index = 0 if token == '^' else int(token)
@@ -767,11 +793,11 @@ async def _input_loop(
             # otherwise recalling twice in a row would recall '^N' itself
             # rather than the original command it pointed to.
             text = state.command_history[index]
-            _append_output(output_buffer, [f'[repeating: {text}]'])
+            _append_output(output_buffer, [f'[repeating: {_hide_password(state, text)}]'])
             app.invalidate()
             state.command_history.insert(0, text)
             del state.command_history[_HISTORY_MAX:]
-        elif text:
+        elif text and not is_password:
             state.command_history.insert(0, text)
             del state.command_history[_HISTORY_MAX:]
 
