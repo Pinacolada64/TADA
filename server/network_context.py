@@ -99,6 +99,11 @@ class BaseContext:
     # dataclass, and this shouldn't become one of its fields.
     closing = False
 
+    # A command typed at a fight's prompt after somebody else had already
+    # finished the fight (combat/engine.py). The main command loop runs it
+    # next, instead of asking for one. A plain class attribute, like closing.
+    typed_ahead = None
+
     async def send(self, *lines) -> None:
         """Send lines to the player, paginating automatically if they exceed screen height."""
         raise NotImplementedError

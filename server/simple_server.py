@@ -825,7 +825,9 @@ class Server:
         processor = ctx.client.command_processor
 
         while True:
-            raw = await ctx.prompt('main')
+            raw, ctx.typed_ahead = ctx.typed_ahead, None
+            if raw is None:
+                raw = await ctx.prompt('main')
             if raw is None:                     # clean EOF / disconnect
                 logging.debug('EXIT (disconnect)')
                 await self._player_quit(ctx)
