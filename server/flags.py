@@ -89,7 +89,7 @@ new_player_default_flags = [
     (PlayerFlags.GUILD_FOLLOW_MODE, FlagDisplayTypes.ONOFF, False),
     (PlayerFlags.GUILD_MEMBER, FlagDisplayTypes.YESNO, False),
     # option toggles:
-    (PlayerFlags.DEBUG_MODE, FlagDisplayTypes.ONOFF, True),
+    (PlayerFlags.DEBUG_MODE, FlagDisplayTypes.ONOFF, False),
     (PlayerFlags.EXPERT_MODE, FlagDisplayTypes.ONOFF, False),
     (PlayerFlags.HOURGLASS, FlagDisplayTypes.ONOFF, True),
     (PlayerFlags.MORE_PROMPT, FlagDisplayTypes.ONOFF, True),

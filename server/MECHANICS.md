@@ -594,6 +594,8 @@ the CAST mechanic itself.
 - ✅ **`DBG` command** (`commands/dbg.py`) — shortcut for
   `player.toggle_flag(PlayerFlags.DEBUG_MODE)`; same underlying flag
   EditPlayer's flags menu already toggles, just without the menu hops.
+  Only Admins and Dungeon Masters can turn it on; anyone can turn it off.
+  New characters start with it off.
 - **Orator / Moderator player flag** — a player flag (name TBD — `Orator` or `Moderator`) that
   designates the speaker in an auditorium-type room.  While a flagged player is present, other
   players in the room cannot use `say`; instead they submit questions or comments via a `q` command
