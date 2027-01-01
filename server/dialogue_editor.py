@@ -8,8 +8,9 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from data_editing import (Draft, edit_text, leave_editor, literal, menu_loop,
+from data_editing import (Draft, edit_text, guide_item, leave_editor, literal, menu_loop,
                           save_drafts, short)
+from dialogue_help import GUIDES, HELP
 from menu_system import Menu, MenuItem
 from tada_utilities import input_yes_no
 
@@ -58,15 +59,17 @@ def _lines_menu(ctx, speaker: Speaker) -> Menu:
         return _change
 
     for index, line in enumerate(speaker.lines):
-        menu.add_item(MenuItem(text=short(ctx, line, leave=8), action=change(index)))
-    menu.add_item(MenuItem(text='Add a line', shortcuts=['A'], action=add))
+        menu.add_item(MenuItem(text=short(ctx, line, leave=8), action=change(index),
+                               help_text=HELP['line']))
+    menu.add_item(MenuItem(text='Add a line', shortcuts=['A'], action=add, help_text=HELP['add']))
 
     async def read_all(ctx):
         await ctx.send([f'{n}. {literal(line)}' for n, line in enumerate(speaker.lines, 1)]
                        or ['There are no lines yet.'])
 
     menu.add_item(MenuItem(text='Read all the lines in full', shortcuts=['R'],
-                           action=read_all))
+                           action=read_all, help_text=HELP['read_all']))
+    menu.add_item(guide_item(GUIDES['lines'], 'Help with this menu', HELP['guide']))
     return menu
 
 
@@ -94,9 +97,10 @@ async def main(ctx) -> None:
         for who in people:
             async def open_speaker(ctx, who=who):
                 await menu_loop(ctx, lambda: _lines_menu(ctx, who))
-            menu.add_item(MenuItem(text=who.name, action=open_speaker,
+            menu.add_item(MenuItem(text=who.name, action=open_speaker, help_text=HELP['speaker'],
                                    dot_leader_handler=lambda ctx, who=who: len(who.lines)))
-        menu.add_item(MenuItem(text='Save', shortcuts=['S'], action=save))
+        menu.add_item(MenuItem(text='Save', shortcuts=['S'], action=save, help_text=HELP['save']))
+        menu.add_item(guide_item(GUIDES['main'], 'New here? Start with this', HELP['guide']))
         return menu
 
     while True:

@@ -320,6 +320,7 @@ async def get_user_choice(ctx: 'GameContext',
     Accepts:
       - A number (1-based index into selectable items)
       - A shortcut letter (matched case-insensitively)
+      - 'h' alone → the menu's own '?' line, if it has one
       - 'h' or 'h<number>' (e.g. 'h3') → shows that item's help_text and
         re-prompts on the same menu, without redrawing it
       - Empty input → returns None (go up / quit)
@@ -352,6 +353,11 @@ async def get_user_choice(ctx: 'GameContext',
 
     # Help: 'h' alone, or 'h<number>' for a specific item's help text.
     if option == 'h':
+        # A menu with its own '?' line (data_editing.guide_item()) has a
+        # page about the whole menu, which is more use than this reminder.
+        guide = next((i for i in menu.menu_items if '?' in i.shortcuts), None)
+        if guide:
+            return guide
         await ctx.send(f"Type 'h' followed by a number (1-{num_items}) for help on that item.")
         return await get_user_choice(ctx, menu, stack_depth)
     if option.startswith('h') and option[1:].isdigit():

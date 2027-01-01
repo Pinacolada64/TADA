@@ -1,5 +1,5 @@
 """scenery/editor_help.py — everything the scenery editor says to explain
-itself: a guide for each menu ('?'), a line about each menu choice ('h'
+itself: a guide for each menu ('?' or 'h'), a line about each menu choice ('h'
 and its number), and names to pick from for a new state.
 
 The staff manual (tools/gen_help_pdf.py) prints all of this too.
@@ -35,7 +35,7 @@ HELP = {
     'fly_past': 'Yes means a Pixie who flies misses all this.',
     'gives':    'The item the player ends up with.',
     # the other choices
-    'guide':       'Explains this menu.',
+    'guide':       'Explains this menu. h on its own does the same.',
     'this_room':   'Shows the objects in the room your character is standing in.',
     'other_room':  'Asks for a level and a room number, so you can edit a room from anywhere.',
     'all':         'Lists every object in the game. A good way to see how others are made.',
@@ -118,7 +118,7 @@ GUIDES = {
         'take it out again, open it in the editor, type |command|x|reset|, and save.',
         '',
         "You can't break anything by looking around. Nothing changes until you save. Type "
-        '|command|?|reset| in any menu for help with that menu.',
+        '|command|?|reset| or |command|h|reset| in any menu for help with that menu.',
     ],
     'room': [
         '|heading|The objects in one room|reset|',

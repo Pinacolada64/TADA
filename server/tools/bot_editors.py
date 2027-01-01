@@ -84,6 +84,9 @@ async def scenario(port: int) -> None:
     check('and can LOOK at it', 'It is 100% rust.' in seen, seen)
 
     log('\n== a new line for the bard')
+    seen = await read_on(admin, 'ed', 'h')
+    check('h opens the guide', 'Try it: a new line for the bard' in seen, seen)
+    await type_in(admin, '')
     seen = await type_in(admin, 'ed', '1', 'a', 'The bard bows.', '', 's')
     check('it is saved', 'Saved inn_chatter.json' in seen, seen)
     check('the file has it', 'The bard bows.' in DIALOGUE.read_text(encoding='utf-8'))

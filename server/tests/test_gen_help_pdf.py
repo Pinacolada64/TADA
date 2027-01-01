@@ -54,9 +54,12 @@ class TestManualSplit(unittest.TestCase):
         self.assertIn('map #overview', self.staff_text['map'])
         self.assertIn('board #delete <id>', self.staff_text['board'])
 
-    def test_scenery_guide(self):
+    def test_editor_guides(self):
         guide = {e['name']: e['lines'] for e in gen_help_pdf.collect_scenery_entries()}
-        text = '\n'.join(line for lines in guide.values() for line in lines)
+        dialogue = gen_help_pdf.collect_dialogue_entries()
+        text = '\n'.join(line for lines in [*guide.values(), *(e['lines'] for e in dialogue)]
+                         for line in lines)
+        self.assertIn('Try it: a new line for the bard', text)
         self.assertIn('Try it: a branch that breaks', text)
         self.assertIn('- Opens: shut, open, locked', guide['Names for states'])
         self.assertNotIn('{key}', text)

@@ -9,7 +9,7 @@ Writes two documents:
                              editplayer, editmonsters, ...), the staff-only
                              parts of shared commands (e.g. 'news #post'),
                              the line editor's admin-only commands, and
-                             a guide to the scenery editor
+                             guides to the scenery and dialogue editors
 
 Which manual something lands in comes from its Help object, so a new
 command sorts itself: HelpCategory.ADMINISTRATIVE goes in the staff
@@ -197,6 +197,7 @@ def collect_editor_entries():
 
 
 SCENERY_GUIDE = "Scenery editor guide"
+DIALOGUE_GUIDE = "Dialogue editor guide"
 
 
 def collect_scenery_entries():
@@ -207,14 +208,8 @@ def collect_scenery_entries():
     from scenery.editor_help import GUIDES, HELP, MENU_LINES, STATE_NAMES
 
     def entry(name, lines):
-        return {"kind": "guide", "name": name, "aliases": [], "category": SCENERY_GUIDE,
-                "lines": [l.replace("{key}", "Enter") for l in lines],
-                "has_header": False, "rich": True}
+        return _guide_entry(SCENERY_GUIDE, name, lines)
 
-    menu_lines = []
-    for menu, lines in MENU_LINES:
-        menu_lines += ["", f"|heading|{menu}|reset|"]
-        menu_lines += [f"- |command|{label}|reset|: {HELP[key]}" for label, key in lines.items()]
     return [
         entry("Start here", GUIDES["main"]),
         entry("The room menu", GUIDES["room"]),
@@ -226,8 +221,33 @@ def collect_scenery_entries():
             *(f"- {kind}: {', '.join(names)}" for kind, names in STATE_NAMES)]),
         entry("The menu for going somewhere", GUIDES["on"]),
         entry("The menu for something players can do", GUIDES["do"]),
-        entry("What every menu line does", menu_lines[1:]),
+        entry("What every menu line does", _menu_lines(MENU_LINES, HELP)),
     ]
+
+
+def collect_dialogue_entries():
+    """The same for the dialogue editor (dialogue_help.py)."""
+    from dialogue_help import GUIDES, HELP, MENU_LINES
+    return [
+        _guide_entry(DIALOGUE_GUIDE, "Start here", GUIDES["main"]),
+        _guide_entry(DIALOGUE_GUIDE, "A character's lines", GUIDES["lines"]),
+        _guide_entry(DIALOGUE_GUIDE, "What every menu line does", _menu_lines(MENU_LINES, HELP)),
+    ]
+
+
+def _guide_entry(category, name, lines):
+    return {"kind": "guide", "name": name, "aliases": [], "category": category,
+            "lines": [l.replace("{key}", "Enter") for l in lines],
+            "has_header": False, "rich": True}
+
+
+def _menu_lines(menus, help_texts):
+    """Each menu's name, then its lines and what 'h' says about them."""
+    found = []
+    for menu, lines in menus:
+        found += ["", f"|heading|{menu}|reset|"]
+        found += [f"- |command|{label}|reset|: {help_texts[key]}" for label, key in lines.items()]
+    return found[1:]
 
 
 def _rich(line):
@@ -238,7 +258,7 @@ def _rich(line):
 
 CATEGORY_ORDER = [
     "General", "Movement", "Combat", "Communication", "Interaction",
-    "Administrative", SCENERY_GUIDE, "Authentication", "Miscellaneous", "Concept",
+    "Administrative", SCENERY_GUIDE, DIALOGUE_GUIDE, "Authentication", "Miscellaneous", "Concept",
     EDITOR_COMMANDS, EDITOR_TOPICS, STAFF_EXTRAS, EDITOR_ADMIN,
 ]
 
@@ -273,7 +293,7 @@ def build_pdf(entries, out_path: Path, *, subtitle, count_line, intro=None, cate
         by_cat[e["category"]].append(e)
     for cat in by_cat:
         # these are in an order of their own already
-        if cat not in (EDITOR_COMMANDS, EDITOR_ADMIN, SCENERY_GUIDE):
+        if cat not in (EDITOR_COMMANDS, EDITOR_ADMIN, SCENERY_GUIDE, DIALOGUE_GUIDE):
             by_cat[cat].sort(key=lambda e: e["name"])
     ordered_cats = [c for c in CATEGORY_ORDER if c in by_cat]
     ordered_cats += [c for c in by_cat if c not in ordered_cats]
@@ -401,7 +421,7 @@ def main():
 
     n_admin = count(staff, "command", HelpCategory.ADMINISTRATIVE.value)
     n_extra = sum(1 for e in staff if e["category"] == STAFF_EXTRAS)
-    build_pdf(staff + collect_scenery_entries() + editor_staff, args.staff_output,
+    build_pdf(staff + collect_scenery_entries() + collect_dialogue_entries() + editor_staff, args.staff_output,
               subtitle="Staff Manual",
               count_line=f"{n_admin} staff commands &nbsp;&bull;&nbsp; "
                          f"{n_extra} player commands with staff extras &nbsp;&bull;&nbsp; "
@@ -409,8 +429,10 @@ def main():
               intro=["For Administrators, Dungeon Masters and Helpstaff. Each entry says "
                      "who can use it. Everything else is in the Player Manual."],
               category_intros={SCENERY_GUIDE: [
-                  "For editscenery. The same help is inside the editor: type ? in any menu, "
-                  "or h and a number for one line."], STAFF_EXTRAS: [
+                  "For editscenery. The same help is inside the editor: type ? or h in any "
+                  "menu, or h and a number for one line."],
+                  DIALOGUE_GUIDE: [
+                  "For editdialogue. This help is inside the editor too, with the same keys."], STAFF_EXTRAS: [
                   "Players can use these too. Only the parts that staff see are listed "
                   "here; the rest of each entry is in the Player Manual."]})
     print(f"Wrote {args.staff_output} ({n_admin} staff commands, {n_extra} with staff "

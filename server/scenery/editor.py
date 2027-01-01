@@ -15,7 +15,7 @@ import copy
 import re
 from types import SimpleNamespace
 
-from data_editing import (Draft, edit_text, leave_editor, literal, menu_loop, pick,
+from data_editing import (Draft, edit_text, guide_item, leave_editor, literal, menu_loop, pick,
                           save_drafts, short)
 from menu_system import Menu, MenuItem
 from scenery import data, rules, state
@@ -169,11 +169,7 @@ def _set(block: dict, key: str, value) -> None:
 
 def _guide_item(name: str, text: str = 'Help with this menu') -> MenuItem:
     """The '?' line at the end of every menu."""
-    async def show(ctx):
-        key = ctx.player.return_key
-        await ctx.send([line.replace('{key}', key) for line in GUIDES[name]])
-        await ctx.prompt(f'Press {key} to go back')
-    return MenuItem(text=text, shortcuts=['?'], action=show, help_text=HELP['guide'])
+    return guide_item(GUIDES[name], text, HELP['guide'])
 
 
 def _text_item(ctx, label: str, block: dict, key: str) -> MenuItem:

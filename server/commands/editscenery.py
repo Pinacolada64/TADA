@@ -18,7 +18,7 @@ class EditSceneryCommand(Command):
         category = HelpCategory.ADMINISTRATIVE,
         usage    = [('editscenery', 'Change objects in rooms, and what they do.')],
         notes    = ['Requires the Administrator flag.',
-                    'Type ? in any menu for help with it, or h and a number for one line.',
+                    'Type ? or h in any menu for help with it, or h and a number for one line.',
                     'Nothing changes until you save.',
                     'Changes are in the game as soon as you save.'],
         admin_notes = ['Edits server/scenery/level_<N>.json.'],
