@@ -595,4 +595,7 @@ class UseCommand(Command):
 
         for line in _apply_item(item, player):
             await ctx.send(line)
+        if getattr(item, 'type', None) == ItemType.SHIELD:
+            from room_notices import notify, the, who
+            await notify(ctx, f'{who(player)} raises {the(getattr(item, "name", "shield"))}.')
         return CommandResult.ok()

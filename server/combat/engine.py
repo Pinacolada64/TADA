@@ -1219,6 +1219,15 @@ class CombatSession:
                 text = raw.strip()
                 word = text.split()[0].lower() if text else 'a'
                 cmd = _COMBAT_MENU_WORDS.get(word)
+                if self._done.is_set():
+                    # Somebody else finished the fight while this prompt was
+                    # waiting, so it's an ordinary command now. It used to be
+                    # refused: "You can't do that in the middle of a fight!"
+                    if cmd is None:
+                        ctx.typed_ahead = text
+                    else:
+                        await ctx.send('The fight is already over.')
+                    return
                 if cmd is None:
                     # Not a combat-menu choice -- maybe a regular command
                     # (USE a potion, CAST a spell, ...), see

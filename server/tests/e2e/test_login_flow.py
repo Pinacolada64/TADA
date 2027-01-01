@@ -24,6 +24,7 @@ def test_guest_login_sets_room_and_sends_description():
     ctx.send_room = AsyncMock()
     # Disconnect immediately after the room is shown, so _game_loop() exits
     # after exactly one _show_room() call instead of looping forever.
+    ctx.typed_ahead = None
     ctx.prompt = AsyncMock(return_value=None)
 
     asyncio.run(server._game_loop(ctx))

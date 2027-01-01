@@ -51,6 +51,18 @@ class TestDebugRoomFlagsDisplay:
         lines = server._describe_room(client)
         assert not any('[DEBUG]' in line for line in lines)
 
+    def test_guest_does_not_see_room_flags(self, server):
+        # Debug mode starts on, and guests can't be expected to know that.
+        from network_context import GuestPlayer
+        server.game_map = _make_map(flags=['hidden_exit_east'])
+        client = MagicMock()
+        client.room = 89
+        client.ctx.player = GuestPlayer()
+        assert client.ctx.player.is_debug
+        lines = server._describe_room(client)
+        assert lines
+        assert not any('[DEBUG]' in line for line in lines)
+
     def test_debug_player_no_flags_no_debug_line(self, server):
         server.game_map = _make_map(flags=[])
         client = _client(is_debug=True)

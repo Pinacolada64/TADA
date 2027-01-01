@@ -12,9 +12,9 @@ branch set active_shield_id too.
 from __future__ import annotations
 
 import unittest
-from unittest.mock import MagicMock
+from unittest.mock import AsyncMock, MagicMock, patch
 
-from commands.use import _apply_item
+from commands.use import UseCommand, _apply_item
 from inventory import Inventory
 from item_system import ItemType
 from items import Item, ItemCategory
@@ -73,6 +73,30 @@ class TestUseShieldSetsActiveShieldId(unittest.TestCase):
         player.inventory.add(shield)
         _apply_item(shield, player)
         self.assertEqual(player.shield, 55)
+
+
+class TestOthersSeeTheShieldGoUp(unittest.IsolatedAsyncioTestCase):
+
+    async def _use(self, item) -> AsyncMock:
+        ctx = MagicMock()
+        ctx.send = AsyncMock()
+        ctx.player = _make_player()
+        ctx.player.name = 'Frodo'
+        ctx.player.inventory.add(item)
+        with patch('room_notices.notify', new=AsyncMock()) as notify:
+            await UseCommand().execute(ctx, *item.name.split())
+        return notify
+
+    async def test_the_room_is_told(self):
+        notify = await self._use(_shield('small shield', item_id=4))
+        notify.assert_awaited_once()
+        self.assertEqual(notify.await_args.args[1], 'Frodo raises the small shield.')
+
+    async def test_not_for_other_things(self):
+        compass = _shield('compass', item_id=9)
+        compass.type = ItemType.COMPASS
+        notify = await self._use(compass)
+        notify.assert_not_awaited()
 
 
 if __name__ == '__main__':
