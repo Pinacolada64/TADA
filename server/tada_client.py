@@ -148,8 +148,8 @@ def _force_quit(app: 'Application', writer: asyncio.StreamWriter | None = None) 
 _SCROLLBACK = 2000   # maximum lines kept in the output buffer
 
 # Set by main() when --log is passed. Every line that ever reaches the
-# output buffer (server output, disconnect notices, and the '> <text>'
-# echo of what the player typed -- see _append_output()'s callers) is
+# output buffer (server output and disconnect notices), and '> <text>' for
+# what the player typed (see _log_typed()), is
 # also written here, so --log captures the actual gameplay session, not
 # just this module's own internal logging.warning()/error() calls (which
 # is all logging.basicConfig's filename= arg alone ever captured -- found
@@ -162,6 +162,13 @@ def _logging_indicator_fragments():
     pane's hard right edge. A plain function (not a closure over
     _build_app's locals) so it's unit-testable on its own."""
     return [('class:status-bar-logging', 'Logging ' if _transcript_fp is not None else '')]
+
+def _log_typed(text: str) -> None:
+    """Add what the player typed to the --log transcript. It isn't echoed on
+    screen (see _input_loop()), but the log makes no sense without it."""
+    if _transcript_fp is not None:
+        _transcript_fp.write(f'> {text}\n')
+        _transcript_fp.flush()
 
 def _append_output(output_buffer: Buffer, lines: list[str]) -> None:
     """Append lines to the output buffer, trimming old content if needed."""
@@ -517,27 +524,29 @@ async def _input_loop(
             break
         text = text.strip()
 
+        if text:
+            _log_typed(text)
         history_match = _HISTORY_RECALL_RE.match(text)
         if history_match:
             token = history_match.group(1)
             index = 0 if token == '^' else int(token)
             if index >= len(state.command_history):
-                _append_output(output_buffer, [f'> {history_match.group(0)}',
-                                                f'[no command #{index} in history]'])
+                _append_output(output_buffer, [f'[no command #{index} in history]'])
                 app.invalidate()
                 continue
             # Resolve to the actual command text, not the '^N' trigger --
             # otherwise recalling twice in a row would recall '^N' itself
             # rather than the original command it pointed to.
             text = state.command_history[index]
-            _append_output(output_buffer, [f'> {history_match.group(0)}', f'[repeating: {text}]'])
+            _append_output(output_buffer, [f'[repeating: {text}]'])
             app.invalidate()
             state.command_history.insert(0, text)
             del state.command_history[_HISTORY_MAX:]
         elif text:
             # Echo what the user typed into the output pane.
-            _append_output(output_buffer, [f'> {text}'])
-            app.invalidate()
+            # Disabled at Ryan's request.
+            # _append_output(output_buffer, [f'> {text}'])
+            # app.invalidate()
             state.command_history.insert(0, text)
             del state.command_history[_HISTORY_MAX:]
 
