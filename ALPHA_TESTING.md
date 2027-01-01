@@ -21,7 +21,10 @@ worked, but it wasn't any fun".
 - **If it won't connect,** the server may be down for an update. Try again
   later, or tell us.
 - **Keep a transcript.** Start the client with `--log` and it saves
-  everything you see to a file. That's the best thing you can send us.
+  everything you see to a file. That's the best thing you can send us. It
+  saves what you type too, including the password you choose while making a
+  character, so take that out first. If you open two clients on one computer,
+  wait a few seconds between them, or they share one file.
 - **Your character may not last.** This is an alpha. Characters may be
   changed or lost, so don't get too attached, and don't use a password you
   use anywhere else.
@@ -138,16 +141,17 @@ west twice, north. There are monsters on the way.
 
 ### The dark chasm
 
-New, so nobody but us has tried it. The chasm is at the Cavern Ledge on level
-1. From the first room: south, east twice, south twice.
+New, so hardly anybody has tried it. The chasm is at the Cavern Ledge on level
+1. From the first room: south, east twice, south twice. If somebody's rope is already
+hanging there, it falls down a day after it was tied.
 
 | Test | Try this | You should see |
 |---|---|---|
 | D1 | At the Cavern Ledge, `look chasm`, then try to go `down` with nothing to climb | you're told what you'd need |
-| D2 | With a rope (sold at Jake's Stable, on level 5), `tie rope` and go `down` without a light | it's pitch black. You can't see what's there, or pick anything up |
+| D2 | With a rope (100 silver in the General Store), `tie rope` and go `down` without a light | it's pitch black. You can't see what's there, or pick anything up |
 | D3 | Buy a torch, or a lantern and some oil, in the General Store. `light` it at the bottom, and look around | there's somebody down there, holding something. We haven't decided what it opens yet: ideas are welcome |
 | D4 | Let your light burn out, and `fill` a lantern | you're warned before it goes dark, and the lantern lights again |
-| D5 | Take a friend down with `follow me`, with one light between you | you can both see by it |
+| D5 | Take a friend down with `follow me`, with one light between you. You need to be in the same guild, and your friend needs Guild Follow on (`follow`) | you can both see by it. Whoever didn't light it has to `look` again |
 | D6 | Find the other way out | a surprise, and a drink. You can't go back the way you came |
 | D7 | Make a Pixie and `fly down`, then try `fly` in other places | no rope needed, and it reads as if you're flying. With friends or allies who can't fly, nobody gets down until there's a rope |
 
@@ -164,7 +168,8 @@ New, so nobody but us has tried it. The chasm is at the Cavern Ledge on level
 
 ## Playing with other people
 
-You need a friend for these, or a second character on a second computer.
+You need a friend for these, or a second character in a second window. Two
+clients on one computer work fine.
 
 | Test | Try this | You should see |
 |---|---|---|
@@ -221,7 +226,12 @@ don't lead anywhere.
 | C4 | `prefs`: change your colors and your screen size | the change shows straight away, and is still there after you log in again |
 | C5 | Have somebody shout while you're typing a long line | your typing isn't disturbed |
 | C6 | Lose your connection: turn off the network in the middle of a fight, then come back | your character is safe, and isn't stuck |
+| C8 | Press F1 or Ctrl-O, switch "Echo typed input" on, and restart the client | the setting is remembered, and so are the names you've logged in with. Passwords aren't |
+| C9 | Type a line longer than your window, and scroll back with PgUp | the line wraps, and a scrollbar on the right shows where you are |
 | C7 | `connect guest` with a client other than ours, such as `simple_client.py` | the game shows a ruler and asks your screen size. Afterwards the text fits your window |
+
+C8 and C9 need a newer client than `client-v1.1`, the one on the Releases
+page. Until the next release, run `server/tada_client.py` with Python.
 
 The Commodore 64 and 128 clients aren't ready for testers yet. If you have
 a real one and want to help early, tell us.
@@ -239,10 +249,7 @@ a real one and want to help early, tell us.
 You don't need to report these, but do tell us if one of them stopped you
 playing:
 
-- One monster can kill a new character or a guest in a single blow.
-- Strength drops quickly in fights, and is slow to come back, so you can
-  end up too weak to hold your weapon.
-- A guest gets no story, no weapon and no armor, only numbers.
+- Level 8 has no way in yet, except for staff.
 - Text can go by too fast in a fight.
 - A few shopkeepers in the game still say "gold". It's silver now.
 - The bugs in the [alpha tester bug log](ALPHA_TESTERS.md).
