@@ -2,6 +2,8 @@
 itself: a guide for each menu ('?'), a line about each menu choice ('h'
 and its number), and names to pick from for a new state.
 
+The staff manual (tools/gen_help_pdf.py) prints all of this too.
+
 README.md in this directory explains the same words for anyone editing the
 JSON files by hand.
 """
@@ -53,6 +55,30 @@ HELP = {
     'put_now':     'Changes the real object in the game to this state, so you can try it out. '
                    'Save first.',
 }
+
+# The same lines as they're called in the menus, for the staff manual
+MENU_LINES = [
+    ('The first menu', {
+        'The room you are in': 'this_room', 'Another room': 'other_room',
+        'All scenery': 'all', 'Check for mistakes': 'check', 'Save': 'save'}),
+    ('A room', {
+        'Add an object': 'add_object', 'Show the room with these changes': 'preview'}),
+    ('An object', {
+        'Name': 'name', 'Other names': 'words', 'Takes over': 'replaces',
+        'Same object as': 'same_as', 'Add a state': 'add_state',
+        'Explain this object': 'explain', 'Remove this object': 'remove'}),
+    ('A state', {
+        'Room line': 'room', 'LOOK says': 'look', 'In the dark': 'dark',
+        'Add a rule for going somewhere': 'on', 'Add something players can do': 'do',
+        'Changes alone': 'mend', 'Make this how it starts': 'first',
+        'Rename this state': 'rename', 'Put it like this in the game now': 'put_now',
+        'Remove this state': 'remove'}),
+    ('A rule', {
+        'Gives item': 'gives', 'Player sees': 'say', 'Others see': 'others',
+        'Changes to': 'become', 'Chance': 'chance', 'Damage': 'damage',
+        'Stops player': 'stop', 'Can fly past': 'fly_past', 'Skipped while': 'unless',
+        'Remove this': 'remove'}),
+]
 
 # What '?' shows, for each menu
 GUIDES = {

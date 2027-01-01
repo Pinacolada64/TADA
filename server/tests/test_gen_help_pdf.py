@@ -54,6 +54,15 @@ class TestManualSplit(unittest.TestCase):
         self.assertIn('map #overview', self.staff_text['map'])
         self.assertIn('board #delete <id>', self.staff_text['board'])
 
+    def test_scenery_guide(self):
+        guide = {e['name']: e['lines'] for e in gen_help_pdf.collect_scenery_entries()}
+        text = '\n'.join(line for lines in guide.values() for line in lines)
+        self.assertIn('Try it: a branch that breaks', text)
+        self.assertIn('- Opens: shut, open, locked', guide['Names for states'])
+        self.assertNotIn('{key}', text)
+        # every |word| of markup turns into bold, or it would show in the PDF
+        self.assertNotIn('|', ''.join(map(gen_help_pdf._rich, text.splitlines())))
+
     def test_line_editor_commands_are_split(self):
         player, staff, _intro = gen_help_pdf.collect_editor_entries()
         self.assertIn('.s', _by_name(player))

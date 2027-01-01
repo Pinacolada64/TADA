@@ -21,7 +21,7 @@ from commands.editscenery import EditSceneryCommand
 from menu_system import format_menu_lines
 from scenery import data, state
 from scenery.editor import SceneryEdit, _sentences
-from scenery.editor_help import GUIDES, state_names
+from scenery.editor_help import GUIDES, HELP, MENU_LINES, state_names
 from scenery.file_text import file_text
 from tests.admin.editor_ctx import EditorCtx
 
@@ -229,11 +229,14 @@ class TestHelp(EditorCase):
 
     async def test_every_line_of_every_menu_has_help(self):
         seen = []
+        manual = {(label, HELP[key]) for _, lines in MENU_LINES for label, key in lines.items()}
+        in_menus = set()
 
         def look_at(ctx, menu):
             seen.append(menu.rendered_title)
             for item in menu.selectable:
                 self.assertTrue(item.help_text, f'{menu.rendered_title}: {item.text}')
+                in_menus.add((item.text, item.help_text))
             self.assertIn(['?'], [item.shortcuts for item in menu.selectable])
             return format_menu_lines(ctx, menu)
 
@@ -242,6 +245,9 @@ class TestHelp(EditorCase):
             await self.play('?', '', 'r', '?', '', '2', '?', '', '5', '?', '', '4', '?', '',
                             '', '', '', '1', '6', '4', '?', '', '', '', '', '')
         self.assertEqual(len(set(seen)), 8, seen)
+        # the staff manual uses the same names, apart from one line that
+        # isn't in these menus, because nothing here gives an item
+        self.assertEqual({label for label, _ in manual - in_menus}, {'Gives item'})
 
     async def test_an_object_in_plain_words(self):
         ctx = await self.play('r', '@planks', 'e', '', '', '', '')
