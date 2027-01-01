@@ -26,7 +26,9 @@ Two categories:
 | `ally_farewell_quotes.json` | Canned quote an ally says when it leaves the party. | `ally_events/farewell.py`. | No write path; pure content. |
 | `books.json` | Book flavor text, keyed by `objects.json` item number. | `books.py`'s `load_books()`; attached to `ctx.server.books`. | No write path. Read by `read.py`. |
 | `level_1.json` … `level_7.json` | Per-level room/map data: exits, names, alignment, monster/item placement. | `map_file_2.py`'s `read_map()`; attached to `ctx.server.game_map`. | No live command writes these. **Exception:** the offline cron script `tools/nightly_guild_maintenance.py` bakes SPORT DUEL turf captures back into the relevant level file nightly. |
-| `little_girl_hints.json` | Hint dialogue for the little-girl/Evilyn encounter (monster #106). | `encounters/little_girl.py`. | No write path; pure content. |
+| `little_girl_hints.json` | Hint dialogue for the little-girl/Evilyn encounter (monster #106). | `encounters/little_girl.py`. | **Yes.** `editdialogue`/`ed` (admin, `commands/editdialogue.py` → `dialogue_editor.py`). No restart needed. |
+| `inn_chatter.json` | What the bard, the dwarf and the traveler say in the Inn. | `shoppe/inn_regulars.py`, read again whenever somebody walks into an empty Inn. | **Yes.** `editdialogue`/`ed`, as above. |
+| `scenery/level_1.json`, `scenery/level_8.json` | Objects in rooms that change: text, states and rules (`scenery/README.md`). | `scenery/data.py`'s `load_scenery()`; attached to `ctx.server.scenery`. | **Yes.** `editscenery`/`es` (admin, `commands/editscenery.py` → `scenery/editor.py`) saves and reloads live, and can start a file for another level. |
 | `messages.json` | Recovered SPUR numbered message-file text (intro/teleport/quest flavor). | `messages.py`'s `load_messages()`; attached to `ctx.server.messages`. | No write path. Read by `new_player.py`, `encounters/galadriel.py`, travel code. |
 | `monster_quotes.json` | Combat taunt/quote text per monster number. | `monsters.py`'s `load_quotes()`; also read (display-only) by `monster_editor.py`. | No write path — the monster editor shows quotes next to a monster but never saves them. |
 | `monsters.json` | Master monster template catalog: stats, flags, spells, size. | `monsters.py`'s `load_monsters()`/`save_monsters()`. | **Yes.** `editmonsters`/`em` (admin, `commands/editmonsters.py` → `monster_editor.py`) edits and saves live, no restart needed. |
@@ -52,12 +54,17 @@ Two categories:
 
 ## The short version
 
-Out of every Group A file, only **`monsters.json`** (via `editmonsters`/`em`)
-and **`server_config.json`** (via `config`/`cfg`) are ever written by a
-live in-game command — everything else in Group A is hand-edited content,
+Out of every Group A file, only **`monsters.json`** (via `editmonsters`/`em`),
+**`server_config.json`** (via `config`/`cfg`), the **scenery files** (via
+`editscenery`/`es`) and **`inn_chatter.json`** and **`little_girl_hints.json`**
+(via `editdialogue`/`ed`) are ever written by a live in-game command —
+everything else in Group A is hand-edited content,
 loaded once at startup (or, for `tips.json`, reloaded fresh each call).
 `level_1.json`–`level_7.json` have one narrow exception: the offline
 `tools/nightly_guild_maintenance.py` cron job rewrites them nightly.
+
+These files are in git, so commit what you changed in the game. Until you do,
+`git pull` stops if the same file has changed on GitHub.
 
 Everything in Group B is the opposite: written continuously by the running
 server as players play, never meant to be committed, and the closest thing
