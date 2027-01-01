@@ -135,6 +135,20 @@ async def prompt_with_talk(ctx, *args, **kwargs):
         await try_global_command(ctx, raw)
 
 
+async def prompt_with_commands(ctx, *args, own_words=(), **kwargs):
+    """ctx.prompt() for a menu that acts on the first letter typed: whole
+    words that are commands ('who', 'look', 'say hello') run as commands,
+    and the question is asked again. Single letters are the menu's, and so
+    are *own_words* (lowercase), such as 'quit' where it means leaving."""
+    while True:
+        raw = await ctx.prompt(*args, **kwargs)
+        text = (raw or '').strip()
+        first = text.split()[0].lower() if text else ''
+        is_command = len(text) > 1 and (len(first) > 1 or first in ('"', ':'))
+        if not is_command or first in own_words or not await try_global_command(ctx, raw):
+            return raw
+
+
 def occupants(server, area: str) -> list:
     """Return all server-side clients currently in *area*.
 

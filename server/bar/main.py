@@ -7,7 +7,7 @@ from network_context import GameContext
 from player import Player
 from flags import PlayerFlags
 from items import Rations
-from presence import enter_area, leave_area, broadcast_area, others_present, prompt_with_talk
+from presence import enter_area, leave_area, broadcast_area, others_present, prompt_with_commands, prompt_with_talk
 
 log = logging.getLogger(__name__)
 
@@ -308,7 +308,9 @@ async def enter_bar(ctx: GameContext, *, through_floor: bool = False) -> None:
                 if player.previous_command:
                     await ctx.send(f"[{player.client_settings.return_key}] = '{player.previous_command}'")
 
-            raw = await prompt_with_talk(ctx, 'bar', preamble_lines=[f'[HP: {player.hit_points}]'])
+            # 'help' and 'quit' are on the bar's own menu
+            raw = await prompt_with_commands(ctx, 'bar', own_words=('help', 'quit'),
+                                             preamble_lines=[f'[HP: {player.hit_points}]'])
             if raw is None:
                 break
             inp = raw.strip().lower()

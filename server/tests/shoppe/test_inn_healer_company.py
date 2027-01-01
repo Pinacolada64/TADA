@@ -226,6 +226,14 @@ class TestTalkInTheBar(unittest.IsolatedAsyncioTestCase):
         self.assertIn('Rulan moves south.', self.ann.sent)
         self.assertFalse([l for l in self.ann.sent if l.startswith('Rulan say')])
 
+    async def test_other_commands(self):
+        """Whole words are commands; the bar's own words and letters aren't."""
+        visitor = await self._visit('look', 'quit', 'n')
+        self.assertIn('Rulan looks around.', self.ann.sent)
+        self.assertTrue(any('dim and smoky' in l for l in visitor.sent))
+        self.assertFalse(visitor.closing)           # QUIT just left the bar
+        self.assertEqual(visitor._q, ['n'])
+
     async def test_at_somebodys_table(self):
         """Vinny, Skip and the rest have menus of their own."""
         import importlib
