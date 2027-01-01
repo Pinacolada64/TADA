@@ -24,6 +24,7 @@ from __future__ import annotations
 
 from flags import PlayerFlags
 from network_context import GameContext
+from presence import prompt_with_talk
 
 
 async def debug_confirm(ctx: GameContext, question: str) -> bool:
@@ -36,7 +37,7 @@ async def debug_confirm(ctx: GameContext, question: str) -> bool:
     player = ctx.player
     if not player.query_flag(PlayerFlags.DEBUG_MODE):
         return False
-    raw = await ctx.prompt('Y/N', preamble_lines=[question])
+    raw = await prompt_with_talk(ctx, 'Y/N', preamble_lines=[question])
     return raw is not None and raw.strip().lower() in ('y', 'yes')
 
 

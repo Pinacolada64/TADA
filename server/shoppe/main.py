@@ -7,7 +7,7 @@ from pathlib import Path
 from network_context import GameContext
 from light import LANTERN_ID, OIL_ID, TORCH_ID
 from scenery.rope import ROPE_ID
-from presence import enter_area, leave_area, broadcast_open_room, others_present, try_global_command
+from presence import enter_area, leave_area, broadcast_open_room, others_present, prompt_with_commands, try_global_command, prompt_with_talk
 
 log = logging.getLogger(__name__)
 
@@ -110,8 +110,8 @@ async def _general_store(ctx: GameContext, *, numbers: object = None) -> None:
         lines += ['', f'[{player.return_key}] to leave', '']
         await ctx.send(lines)
 
-        raw = await ctx.prompt(
-            'Item #',
+        raw = await prompt_with_commands(ctx,
+            'Item #', own_words=('inventory',),
             preamble_lines=[f'Buy which item (1-{len(available)}, {player.return_key} to leave{shop_menu_hint(player)})'])
         if not raw or not raw.strip():
             return
@@ -342,7 +342,8 @@ async def _shoppe_session(ctx: GameContext, player) -> None:
         if not player.is_expert:
             await _show_menu(ctx)
 
-        raw = await ctx.prompt('Shoppe')
+        # Commands first: 'look' and 'who' used to open the [L] and [W] menus
+        raw = await prompt_with_commands(ctx, 'Shoppe', own_words=('inventory',))
         if raw is None:
             break
         full = raw.strip().lower()

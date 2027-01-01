@@ -103,7 +103,8 @@ Go `down` from the first room. New characters have 1,000 silver in hand,
 | S7 | `LOCKER`: put something in, log off, come back and take it out | your combination works and it's still there |
 | S8 | `HEALER`, when you're hurt | you can buy back some or all of your hit points |
 | S9 | `INN`, and rest there | you're warned that it ends your visit, and you're stronger when you come back. Only once a day |
-| S10 | Meet a friend in the Inn or the Healer's Den | you see each other arrive and leave, and `say` works there |
+| S10 | Meet a friend in the Inn or the Healer's Den | you see each other arrive and leave, `say` works there, and `look` shows the place and who's in it |
+| S11 | Meet a friend in the Shoppe, a guild HQ or Jake's Stable, and use `say`, `pose` and `look` at the different menus | your friend sees them, and the menu asks you again |
 
 ## The Wall Bar & Grill
 
@@ -119,6 +120,7 @@ west twice, north. There are monsters on the way.
 | B5 | Gamble until you've lost what you came with | the winnings and losses are right |
 | B6 | Hire a servant from Fat Olaf | `stat` lists them as an ally, and they come with you |
 | B7 | Walk into Mundo, the bouncer, and say yes when he asks if you're looking for a fight | you're outside, and sore |
+| B8 | Meet a friend in the bar, and try `say` and `pose`, also while ordering from somebody | you see what each other says and does, and you don't walk anywhere |
 
 ## Exploring
 

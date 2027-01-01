@@ -22,7 +22,7 @@ from commands.messaging import prompt_player_choice
 from flags import PlayerFlags
 from items import ItemCategory
 from network_context import GameContext
-from presence import broadcast_area
+from presence import broadcast_area, prompt_with_talk
 from tada_utilities import get_pronoun, player_exists
 
 log = logging.getLogger(__name__)
@@ -145,7 +145,7 @@ async def _study_player(ctx: GameContext) -> None:
     if not player.query_flag(PlayerFlags.EXPERT_MODE):
         await ctx.send('[?] lists players.  Wildcards * and ? are supported.')
 
-    raw = await ctx.prompt(
+    raw = await prompt_with_talk(ctx,
         'Name',
         preamble_lines=['"Study which player?" (? to list, wildcards ok)'])
     if raw is None:
@@ -168,7 +168,7 @@ async def _study_player(ctx: GameContext) -> None:
         return
 
     # Confirm and charge
-    raw2 = await ctx.prompt('Y/N', preamble_lines=[
+    raw2 = await prompt_with_talk(ctx, 'Y/N', preamble_lines=[
         f'{_NPC}: "It willlll cossssst {_STUDY_COST:,} silver.  Is thaaaaaat okayyyyy?"',
     ])
     if not raw2 or raw2.strip().lower() not in ('y', 'yes'):
@@ -293,7 +293,7 @@ async def _resurrect_monsters(ctx: GameContext) -> None:
     if not player.query_flag(PlayerFlags.EXPERT_MODE):
         await ctx.send('[?] lists players.  Wildcards * and ? are supported.')
 
-    raw = await ctx.prompt(
+    raw = await prompt_with_talk(ctx,
         'Name',
         preamble_lines=[f'{_NPC}: "Whooose monsters shall I briiiiing back to liiiiife?" (? to list)'])
     if raw is None:
@@ -326,7 +326,7 @@ async def _resurrect_monsters(ctx: GameContext) -> None:
     count = len(mk) if isinstance(mk, list) else mk
 
     # Confirm target and show count
-    raw2 = await ctx.prompt('Y/N', preamble_lines=[
+    raw2 = await prompt_with_talk(ctx, 'Y/N', preamble_lines=[
         f'You want me to bring {target}{_AP}s {count} slain monster(s) back alive?'
     ])
     if not raw2 or raw2.strip().upper() != 'Y':
@@ -334,7 +334,7 @@ async def _resurrect_monsters(ctx: GameContext) -> None:
         return
 
     # Confirm cost
-    raw3 = await ctx.prompt('Y/N', preamble_lines=[
+    raw3 = await prompt_with_talk(ctx, 'Y/N', preamble_lines=[
         f'{_NPC}: "It will cost you {_RESS_COST:,} silver.  Ok?"'
     ])
     if not raw3 or raw3.strip().upper() != 'Y':
@@ -347,7 +347,7 @@ async def _resurrect_monsters(ctx: GameContext) -> None:
         return
 
     # Anonymous option (SPUR.BAR.S: "Dooo you wish to be unknown?")
-    raw4 = await ctx.prompt(
+    raw4 = await prompt_with_talk(ctx,
         'Y/N',
         preamble_lines=[f'{_NPC}: "Dooo you wish to be unknown?" (Y/N)'])
     anonymous  = raw4 is not None and raw4.strip().upper() == 'Y'
@@ -449,7 +449,7 @@ async def _tell_fortune(ctx: GameContext) -> None:
             await ctx.send(
                 f'{_NPC} leans in, unable to resist adding: "{extra}"'
             )
-        ans = await ctx.prompt('Another fortune? (Y/N)')
+        ans = await prompt_with_talk(ctx, 'Another fortune? (Y/N)')
         if not ans or ans.strip().lower() not in ('y', 'yes'):
             break
 
@@ -477,7 +477,7 @@ async def main(ctx: GameContext, bar=None) -> None:
 
     while True:
         await ctx.send('')
-        raw = await ctx.prompt(
+        raw = await prompt_with_talk(ctx,
             'Choice',
             preamble_lines=[f'{_NPC}: "What dooooo you wiiiiiish?"'])
         if raw is None:

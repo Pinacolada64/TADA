@@ -352,19 +352,19 @@ def _examine_monster(ctx, monster: dict) -> list[str]:
 
 
 def _room_players(ctx, exclude=None) -> list:
-    """All GameContexts in ctx's current room, optionally excluding one --
-    same lookup combat/engine.py's _room_ctxs() already does, duplicated
-    here rather than importing combat.engine to avoid pulling a whole
-    combat-module import chain into EXAMINE."""
-    room_no = getattr(ctx.client, 'room', None)
-    if room_no is None:
+    """All GameContexts in the same place as ctx -- level, room and virtual
+    area (room_notices.location_of()), so from the Inn you see the people in
+    the Inn and not the ones in the lobby. Optionally excludes one."""
+    from room_notices import location_of
+    if getattr(ctx.client, 'room', None) is None:
         return []
+    here = location_of(ctx.client)
     result = []
     for client in ctx.server.clients.values():
         c_ctx = getattr(client, 'ctx', None)
         if c_ctx is None or c_ctx is exclude:
             continue
-        if getattr(client, 'room', None) == room_no:
+        if location_of(client) == here:
             result.append(c_ctx)
     return result
 

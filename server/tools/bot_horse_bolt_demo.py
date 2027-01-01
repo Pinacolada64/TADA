@@ -232,6 +232,7 @@ async def act6_admin_recalls(ctx: DemoCtx, shadow: Ally) -> None:
     narrate('=== Scene 6: an admin recalls SHADOW via EditPlayerCommand ===')
     narrate('SUPPORT logs in as an admin and runs EDITPLAYER on DUMMYBOT.')
     ctx.script(['cn', 'h', 'c', '', ''])
+    ctx.player.set_flag(PlayerFlags.ADMIN)      # the editor is for staff
     await EditPlayerCommand().execute(ctx)
     narrate(f'(SHADOW is now AllyStatus.{shadow.status.name}, bolt_room_no={shadow.bolt_room_no})')
 

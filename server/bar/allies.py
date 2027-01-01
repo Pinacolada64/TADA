@@ -6,6 +6,7 @@ needs to query player party membership or filter the master ally list.
 from typing import List, Optional, TYPE_CHECKING
 
 from bar.ally_data import Ally, AllyFlags, AllyStatus
+from presence import prompt_with_talk
 
 if TYPE_CHECKING:
     from network_context import GameContext
@@ -86,7 +87,7 @@ async def pick_ally(
     lines.append('')
     await ctx.send(lines)
 
-    raw = await ctx.prompt(
+    raw = await prompt_with_talk(ctx,
         'Choice',
         preamble_lines=[f'{prompt} (1-{len(allies)}, {ctx.player.return_key} to cancel)'])
     if not raw or not raw.strip():

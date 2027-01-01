@@ -34,7 +34,7 @@ What actually differs here from shoppe/main.py:
 import logging
 
 from network_context import GameContext
-from presence import enter_area, leave_area, broadcast_open_room, others_present
+from presence import enter_area, leave_area, broadcast_open_room, others_present, prompt_with_commands
 from tada_utilities import tip
 
 log = logging.getLogger(__name__)
@@ -153,7 +153,7 @@ async def _ship_session(ctx: GameContext, player) -> None:
         if not player.is_expert:
             await _show_menu(ctx)
 
-        raw = await ctx.prompt("Ship's Stores")
+        raw = await prompt_with_commands(ctx, "Ship's Stores")
         if raw is None:
             break
         full = raw.strip().lower()

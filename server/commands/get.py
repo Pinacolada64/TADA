@@ -405,6 +405,12 @@ class GetCommand(Command):
         player    = ctx.player
         inventory = getattr(player, 'inventory', None)
 
+        # The Inn, the bar...: what's lying around is in the map room outside.
+        from presence import current_area
+        if current_area(ctx.client):
+            await ctx.send("I wouldn't touch that if I were you.")
+            return CommandResult.ok()
+
         from light import too_dark
         if too_dark(ctx):
             await ctx.send("It's too dark to find anything.")
