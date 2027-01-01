@@ -594,6 +594,8 @@ the CAST mechanic itself.
 - ✅ **`DBG` command** (`commands/dbg.py`) — shortcut for
   `player.toggle_flag(PlayerFlags.DEBUG_MODE)`; same underlying flag
   EditPlayer's flags menu already toggles, just without the menu hops.
+  Only Admins and Dungeon Masters can turn it on; anyone can turn it off.
+  New characters start with it off.
 - **Orator / Moderator player flag** — a player flag (name TBD — `Orator` or `Moderator`) that
   designates the speaker in an auditorium-type room.  While a flagged player is present, other
   players in the room cannot use `say`; instead they submit questions or comments via a `q` command
@@ -1035,6 +1037,10 @@ No SPUR-source mechanic exists for wager/stakes (gold only changes hands via win
   `GET` and `DROP` are refused, since the floor is the map room's;
   both places now keep you until you choose to leave. Not in SPUR, which had one
   player on at a time.
+- ✅ **Ordinary commands everywhere indoors** — every menu in the Shoppe,
+  guild HQs, Ship's Stores, Allies' Guild and Jake's Stable uses
+  `prompt_with_commands()`, and the questions they ask use
+  `prompt_with_talk()`. A new indoor menu should do the same.
 - ✅ **Talking in the Wall Bar & Grill** (`presence.py`'s
   `prompt_with_talk()`) — `SAY`, `POSE` and `WHISPER` work at each NPC's table,
   and every ordinary command at the bar's own prompt

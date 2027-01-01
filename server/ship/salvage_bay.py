@@ -14,6 +14,7 @@ import logging
 
 from debug_tools import debug_toggle_once_per_day
 from network_context import GameContext
+from presence import prompt_with_commands, prompt_with_talk
 
 log = logging.getLogger(__name__)
 
@@ -50,7 +51,7 @@ async def main(ctx: GameContext) -> None:
             e for e in (inv.entries(ItemCategory.ITEM) if inv else [])
         ]
 
-        raw = await ctx.prompt('[S]ell, [Q]uit')
+        raw = await prompt_with_commands(ctx, '[S]ell, [Q]uit', own_words=('quit',))
         if raw is None:
             return
         cmd = raw.strip().upper()[:1]
@@ -70,7 +71,7 @@ async def main(ctx: GameContext) -> None:
         lines.append('')
         await ctx.send(lines)
 
-        raw = await ctx.prompt(
+        raw = await prompt_with_talk(ctx,
             'Item #',
             preamble_lines=['Sell which item number? ([Q] Cancel)'])
         if raw is None:
@@ -101,7 +102,7 @@ async def main(ctx: GameContext) -> None:
         offer      = base_price * 40
 
         await ctx.send(f'SALVAGE VALUE {offer} GOLD FOR THE {item.name},')
-        raw = await ctx.prompt('AFFIRMATIVE? (Y/N)')
+        raw = await prompt_with_talk(ctx, 'AFFIRMATIVE? (Y/N)')
         if raw is None or raw.strip().upper() != 'Y':
             await ctx.send('bzzz..')
             continue

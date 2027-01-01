@@ -8,6 +8,7 @@ import json
 import logging
 
 from network_context import GameContext
+from presence import prompt_with_commands, prompt_with_talk
 from guild_hq.state import (
     ITEM_LOCKER_MAX, FOOD_LOCKER_MAX, load, save, add_log,
 )
@@ -68,7 +69,7 @@ async def _chalkboard(ctx: GameContext, player, state: dict, info: dict) -> None
     else:
         await ctx.send(['', '(The chalkboard is blank.)', ''])
 
-    raw = await ctx.prompt('Write over message? y/[N]')
+    raw = await prompt_with_talk(ctx, 'Write over message? y/[N]')
     if raw is None or raw.strip().upper() != 'Y':
         return
 
@@ -104,7 +105,8 @@ async def _food_locker(ctx: GameContext, player, state: dict, info: dict) -> Non
     await ctx.send('Lurch takes you to the food locker..')
 
     while True:
-        raw = await ctx.prompt('Choice', preamble_lines=['[G]ive or [T]ake food? ([Q] Leave)'])
+        raw = await prompt_with_commands(ctx, 'Choice', own_words=('give', 'take', 'quit'),
+                                         preamble_lines=['[G]ive or [T]ake food? ([Q] Leave)'])
         if raw is None:
             return
         cmd = raw.strip().upper()[:1]
@@ -129,7 +131,7 @@ async def _food_locker(ctx: GameContext, player, state: dict, info: dict) -> Non
             lines.append('')
             await ctx.send(lines)
 
-            raw = await ctx.prompt(
+            raw = await prompt_with_talk(ctx,
                 '#',
                 preamble_lines=['Give which ration number? ([Q] Cancel)'])
             if raw is None:
@@ -174,7 +176,7 @@ async def _food_locker(ctx: GameContext, player, state: dict, info: dict) -> Non
             lines.append('')
             await ctx.send(lines)
 
-            raw = await ctx.prompt(
+            raw = await prompt_with_talk(ctx,
                 '#',
                 preamble_lines=['Take which food number? ([Q] Cancel)'])
             if raw is None:
@@ -222,8 +224,8 @@ async def _item_locker(ctx: GameContext, player, state: dict, info: dict) -> Non
     await ctx.send('Lurch shows you to the Items room..')
 
     while True:
-        raw = await ctx.prompt(
-            'Choice',
+        raw = await prompt_with_commands(ctx,
+            'Choice', own_words=('give', 'take', 'quit'),
             preamble_lines=['[G]ive or [T]ake item? ([Q] Leave)'])
         if raw is None:
             return
@@ -247,7 +249,7 @@ async def _item_locker(ctx: GameContext, player, state: dict, info: dict) -> Non
             lines.append('')
             await ctx.send(lines)
 
-            raw = await ctx.prompt(
+            raw = await prompt_with_talk(ctx,
                 '#',
                 preamble_lines=['Give which item number? ([Q] Cancel)'])
             if raw is None:
@@ -297,7 +299,7 @@ async def _item_locker(ctx: GameContext, player, state: dict, info: dict) -> Non
             lines.append('')
             await ctx.send(lines)
 
-            raw = await ctx.prompt(
+            raw = await prompt_with_talk(ctx,
                 '#',
                 preamble_lines=['Take which item number? ([Q] Cancel)'])
             if raw is None:
@@ -352,8 +354,8 @@ async def _guild_bank(ctx: GameContext, player, state: dict, info: dict) -> None
             '',
         ])
 
-        raw = await ctx.prompt(
-            'Choice',
+        raw = await prompt_with_commands(ctx,
+            'Choice', own_words=('take', 'quit'),
             preamble_lines=['[R]eview, [P]ay, [T]ake, or [Q] Leave'])
         if raw is None:
             return
@@ -366,7 +368,7 @@ async def _guild_bank(ctx: GameContext, player, state: dict, info: dict) -> None
 
         elif cmd == 'P':
             # Deposit from hand to treasury
-            raw = await ctx.prompt('Give to Guild fund')
+            raw = await prompt_with_talk(ctx, 'Give to Guild fund')
             if not raw or not raw.strip():
                 await ctx.send('Lurch rolls his eyes...')
                 continue
@@ -389,7 +391,7 @@ async def _guild_bank(ctx: GameContext, player, state: dict, info: dict) -> None
 
         elif cmd == 'T':
             # Withdraw from treasury to hand
-            raw = await ctx.prompt('Take — How much?')
+            raw = await prompt_with_talk(ctx, 'Take — How much?')
             if not raw or not raw.strip():
                 continue
             try:
@@ -500,7 +502,7 @@ async def _weapons_box(ctx: GameContext, player, state: dict, info: dict) -> Non
             f"There is a {box['name']} in the box.",
             '',
         ])
-        raw = await ctx.prompt('Take it? y/[N]')
+        raw = await prompt_with_talk(ctx, 'Take it? y/[N]')
         if raw and raw.strip().upper() == 'Y':
             if inv and inv.is_full():
                 await ctx.send('You can carry no more weapons!')
@@ -536,7 +538,7 @@ async def _weapons_box(ctx: GameContext, player, state: dict, info: dict) -> Non
         return
 
     # Box is empty — offer to deposit a weapon
-    raw = await ctx.prompt(
+    raw = await prompt_with_talk(ctx,
         'Y/N',
         preamble_lines=['The box is empty. Put in a weapon? y/[N]'])
     if raw is None or raw.strip().upper() != 'Y':
@@ -554,7 +556,7 @@ async def _weapons_box(ctx: GameContext, player, state: dict, info: dict) -> Non
     await ctx.send(lines)
 
     while True:
-        raw = await ctx.prompt('Which ([Q] Cancel)')
+        raw = await prompt_with_talk(ctx, 'Which ([Q] Cancel)')
         if raw is None or raw.strip().upper() == 'Q':
             return
         try:
@@ -694,7 +696,7 @@ async def _ban_management(ctx: GameContext, player, state: dict, info: dict) -> 
 
     await ctx.send(f"{target.name} is currently {'BANNED' if already_banned else 'not banned'}.")
 
-    raw = await ctx.prompt('Switch status? [Y]/n')
+    raw = await prompt_with_talk(ctx, 'Switch status? [Y]/n')
     if raw and raw.strip().upper() == 'N':
         return
 
@@ -815,8 +817,6 @@ async def _hq_session(ctx, player, guild_key: str, info: dict) -> None:
     key   = info['key']
 
     while True:
-        state = load(guild_key)
-
         is_officer = _can_manage_bans(player)
 
         if not player.is_expert:
@@ -829,7 +829,7 @@ async def _hq_session(ctx, player, guild_key: str, info: dict) -> None:
             lines.append('')
             await ctx.send(lines)
 
-        raw = await ctx.prompt(f'{key}')
+        raw = await prompt_with_commands(ctx, f'{key}', own_words=('help', 'quit'))
         if raw is None:
             break
         cmd = raw.strip().upper()[:1]
@@ -840,6 +840,9 @@ async def _hq_session(ctx, player, guild_key: str, info: dict) -> None:
 
         handler = _HANDLERS.get(cmd)
         if handler and (cmd != 'K' or is_officer):
+            # Loaded only now: someone else in the HQ may have changed it while
+            # this player was at the prompt above, talking to them
+            state = load(guild_key)
             await handler(ctx, player, state, info)
             save(guild_key, state)
         else:

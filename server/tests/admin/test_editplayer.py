@@ -860,6 +860,12 @@ class TestStatisticsAction(unittest.IsolatedAsyncioTestCase):
 # 9. Integration — full run_menu navigation
 # ---------------------------------------------------------------------------
 
+def _admin_ctx(responses=None, player=None):
+    ctx = _MockCtx(responses=responses, player=player)
+    ctx.player.set_flag(PlayerFlags.ADMIN)
+    return ctx
+
+
 class TestIntegration(unittest.IsolatedAsyncioTestCase):
     """
     Drive EditPlayerCommand.execute() end-to-end with a scripted ctx.
@@ -878,58 +884,81 @@ class TestIntegration(unittest.IsolatedAsyncioTestCase):
         Main displayed   → ''   → pop main menu, done
     """
 
+    async def test_only_staff_get_in(self):
+        for args in ((), ('gadget',)):
+            with self.subTest(args=args):
+                ctx = _MockCtx(responses=['7', '1', '', ''])
+                result = await EditPlayerCommand().execute(ctx, *args)
+                self.assertFalse(result.success)
+                self.assertEqual(ctx.sent, ['You lack the authority to do that.'])
+                self.assertFalse(ctx.player.query_flag(PlayerFlags.EXPERT_MODE))
+
+    async def test_dungeon_master_can_edit_but_not_make_admins(self):
+        labels = [i.text for i in _flags_menu(_MockCtx()).selectable]
+        admin_item = str(labels.index(PlayerFlags.ADMIN.value) + 1)
+        ctx = _MockCtx(responses=['7', '1', admin_item, '', ''])
+        ctx.player.set_flag(PlayerFlags.DUNGEON_MASTER)
+        await EditPlayerCommand().execute(ctx)
+        self.assertTrue(ctx.player.query_flag(PlayerFlags.EXPERT_MODE))
+        self.assertFalse(ctx.player.query_flag(PlayerFlags.ADMIN))
+        self.assertIn('Only an Administrator can change that.', ctx.sent)
+
+        ctx = _admin_ctx(responses=['7', admin_item, '', ''])
+        await EditPlayerCommand().execute(ctx)
+        self.assertFalse(ctx.player.query_flag(PlayerFlags.ADMIN))     # switched off
+
     async def test_immediate_exit_returns_success(self):
-        result = await EditPlayerCommand().execute(_MockCtx(responses=['']))
+        result = await EditPlayerCommand().execute(_admin_ctx(responses=['']))
         self.assertTrue(result.success)
 
     async def test_command_produces_output(self):
-        ctx = _MockCtx(responses=[''])
+        ctx = _admin_ctx(responses=[''])
         await EditPlayerCommand().execute(ctx)
         self.assertGreater(len(ctx.sent), 0)
 
     async def test_toggle_expert_mode_via_navigation(self):
         # Main → Flags/Counters (7) → Expert Mode (1) → up → up
-        ctx = _MockCtx(responses=['7', '1', '', ''])
+        ctx = _admin_ctx(responses=['7', '1', '', ''])
         self.assertFalse(ctx.player.query_flag(PlayerFlags.EXPERT_MODE))
         await EditPlayerCommand().execute(ctx)
         self.assertTrue(ctx.player.query_flag(PlayerFlags.EXPERT_MODE))
 
     async def test_enter_submenu_then_exit(self):
         # Enter Attributes (item 3), exit immediately, exit main
-        ctx = _MockCtx(responses=['3', '', ''])
+        ctx = _admin_ctx(responses=['3', '', ''])
         result = await EditPlayerCommand().execute(ctx)
         self.assertTrue(result.success)
 
     async def test_edit_age_via_navigation(self):
         # Main → Statistics (12) → Age (1) → 30 → up → up
-        ctx = _MockCtx(responses=['12', '1', '30', '', ''])
+        ctx = _admin_ctx(responses=['12', '1', '30', '', ''])
         await EditPlayerCommand().execute(ctx)
         self.assertEqual(ctx.player.age, 30)
 
     async def test_toggle_twice_restores_flag(self):
         player = _MockPlayer()
         for _ in range(2):
-            ctx = _MockCtx(responses=['7', '1', '', ''], player=player)
+            ctx = _admin_ctx(responses=['7', '1', '', ''], player=player)
             await EditPlayerCommand().execute(ctx)
         self.assertFalse(player.query_flag(PlayerFlags.EXPERT_MODE))
 
     async def test_unknown_choice_does_not_crash(self):
         # 'zzz' is not a valid shortcut; menu re-prompts, then '' exits
-        ctx = _MockCtx(responses=['zzz', ''])
+        ctx = _admin_ctx(responses=['zzz', ''])
         result = await EditPlayerCommand().execute(ctx)
         self.assertTrue(result.success)
 
     async def test_edit_attribute_via_navigation(self):
         # Main → Attributes (3) → first stat (1) → 15 → up → up
         # (attributes 1-7 cap at 18 per the BASIC -- see _attributes_menu())
-        ctx  = _MockCtx(responses=['3', '1', '15', '', ''])
+        ctx  = _admin_ctx(responses=['3', '1', '15', '', ''])
         stat = list(PlayerStat)[0]
         await EditPlayerCommand().execute(ctx)
         self.assertEqual(ctx.player.stats[stat], 15)
 
     async def test_set_combination_via_navigation(self):
         # Main → Combinations (5) → first combination type (1) → value → up → up
-        ctx        = _MockCtx(responses=['5', '1', '04-05-09', '', ''])
+        ctx        = _admin_ctx(responses=['5', '1', '04-05-09', '', ''])
         combo_type = list(CombinationTypes)[0]
         await EditPlayerCommand().execute(ctx)
         obj = (ctx.player.combinations.get(combo_type)

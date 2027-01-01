@@ -25,6 +25,7 @@ from base_classes import Combination, CombinationTypes
 from inventory import Inventory, LOCKER_CAPACITY
 from items import Item, ItemCategory
 from network_context import GameContext
+from presence import prompt_with_commands, prompt_with_talk
 
 log = logging.getLogger(__name__)
 
@@ -81,7 +82,7 @@ async def _first_visit(ctx: GameContext, player) -> None:
 async def _get_combination(ctx: GameContext, combo: Combination) -> bool:
     max_tries = 5
     for attempt in range(1, max_tries + 1):
-        raw = await ctx.prompt(f'Locker combination [attempt {attempt}/{max_tries}]')
+        raw = await prompt_with_talk(ctx, f'Locker combination [attempt {attempt}/{max_tries}]')
         if raw is None:
             return False
         ans = raw.strip()
@@ -121,7 +122,7 @@ async def _put(ctx: GameContext, player) -> None:
         return
 
     await ctx.send([''] + _list_lines('You are carrying', entries) + [''])
-    raw = await ctx.prompt(
+    raw = await prompt_with_talk(ctx,
         'Item #',
         preamble_lines=[f'Put which item? ({player.return_key} to cancel)'])
     if not raw or not raw.strip():
@@ -154,7 +155,7 @@ async def _take(ctx: GameContext, player) -> None:
         return
 
     await ctx.send([''] + _list_lines('The locker contains', entries) + [''])
-    raw = await ctx.prompt(
+    raw = await prompt_with_talk(ctx,
         'Item #',
         preamble_lines=[f'Take which item? ({player.return_key} to cancel)'])
     if not raw or not raw.strip():
@@ -191,7 +192,8 @@ async def _look(ctx: GameContext, player) -> None:
 async def _locker_session(ctx: GameContext, player) -> None:
     await ctx.send(['', 'PRIVATE LOCKER', ''])
     while True:
-        raw = await ctx.prompt('Choice', preamble_lines=['[P]ut, [T]ake, [L]ook, [Q]uit'])
+        raw = await prompt_with_commands(ctx, 'Choice', own_words=('take', 'look', 'quit'),
+                                         preamble_lines=['[P]ut, [T]ake, [L]ook, [Q]uit'])
         if raw is None:
             return
         cmd = raw.strip().upper()[:1]

@@ -33,6 +33,7 @@ from typing import Optional
 from commands.base_command import Command, CommandResult, Mode
 from commands.help import Help, HelpCategory
 from flags import FlagDisplayTypes, PlayerFlags, new_player_default_flags
+from helpstaff.duty import is_admin_or_dm
 from menu_system import Menu, MenuItem, run_menu
 from tada_utilities import player_class_display_name
 
@@ -62,7 +63,7 @@ class EditPlayerCommand(Command):
     modes   = {Mode.GAME}
 
     help = Help(
-        summary     = 'Edit player attributes, flags, and settings.',
+        summary     = 'Edit player attributes, flags, and settings. (Admin/Dungeon Master only)',
         description = 'Interactive editor for player data. Mirrors the original C64 player editor.',
         category    = HelpCategory.ADMINISTRATIVE,
         usage       = [
@@ -75,6 +76,13 @@ class EditPlayerCommand(Command):
 
     async def execute(self, ctx, *args) -> CommandResult:
         admin = ctx.player
+        if not is_admin_or_dm(admin):
+            await ctx.send('You lack the authority to do that.')
+            return CommandResult.fail('Permission denied.', error='permission_denied')
+        # For the Administrator flag, below: ctx.player is the character
+        # being edited by then, not whoever is editing.
+        ctx.editor_is_admin = admin.query_flag(PlayerFlags.ADMIN)
+
         target_name = args[0] if args else None
 
         if not target_name or target_name.lower() == admin.name.lower():
@@ -1966,6 +1974,10 @@ def _flags_menu(ctx) -> Menu:
 
     def make_toggle(flag: PlayerFlags):
         async def toggle(ctx):
+            # or a Dungeon Master could make themselves an Administrator
+            if flag == PlayerFlags.ADMIN and not getattr(ctx, 'editor_is_admin', False):
+                await ctx.send('Only an Administrator can change that.')
+                return
             p.toggle_flag(flag)
             p.unsaved_changes = True
             await ctx.send(f'{flag.value}: {_flag_status(p, flag)}')

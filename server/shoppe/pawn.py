@@ -3,7 +3,7 @@ import logging
 
 from debug_tools import debug_toggle_once_per_day
 from network_context import GameContext
-from presence import try_global_command
+from presence import try_global_command, prompt_with_talk, prompt_with_commands
 
 log = logging.getLogger(__name__)
 
@@ -87,8 +87,8 @@ async def main(ctx: GameContext) -> None:
         ]
         stock = ctx.server.pawn_stock
 
-        raw = await ctx.prompt(
-            'Choice',
+        raw = await prompt_with_commands(ctx,
+            'Choice', own_words=('quit',),
             preamble_lines=[f'[S]ell, [B]uy, [Q]uit{shop_menu_hint(player)}'])
         if raw is None:
             return
@@ -111,7 +111,7 @@ async def main(ctx: GameContext) -> None:
             lines.append('')
             await ctx.send(lines)
 
-            raw = await ctx.prompt(
+            raw = await prompt_with_talk(ctx,
                 'Item #',
                 preamble_lines=['Buy which item number? ([Q] Cancel)'])
             if raw is None:
@@ -138,7 +138,7 @@ async def main(ctx: GameContext) -> None:
                 continue
 
             await ctx.send(f"That'll be {price} silver for the {entry.item.name},")
-            raw = await ctx.prompt('Hoky-doky? (Y/N)')
+            raw = await prompt_with_talk(ctx, 'Hoky-doky? (Y/N)')
             if raw is None or raw.strip().upper() != 'Y':
                 await ctx.send('Sniff..')
                 continue
@@ -168,7 +168,7 @@ async def main(ctx: GameContext) -> None:
         lines.append('')
         await ctx.send(lines)
 
-        raw = await ctx.prompt(
+        raw = await prompt_with_talk(ctx,
             'Item #',
             preamble_lines=['Sell which item number? ([Q] Cancel)'])
         if raw is None:
@@ -204,7 +204,7 @@ async def main(ctx: GameContext) -> None:
             continue
 
         await ctx.send(f"I'll give ya {offer} silver for the {item.name},")
-        raw = await ctx.prompt('Hoky-doky? (Y/N)')
+        raw = await prompt_with_talk(ctx, 'Hoky-doky? (Y/N)')
         if raw is None or raw.strip().upper() != 'Y':
             await ctx.send('Sniff..')
             continue

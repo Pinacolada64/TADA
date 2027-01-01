@@ -191,8 +191,8 @@ def make_account(name: str, char_class, gender) -> None:
         from base_classes import PlayerStat
         player.stats[PlayerStat.WIS] = 14
         player.stats[PlayerStat.INT] = 14
-        # New accounts default to Debug Mode ON (flags.py's DEBUG_MODE
-        # default=True) -- encounters/desert.py's can_sense_direction()
+        # New accounts used to default to Debug Mode ON (now off, see
+        # flags.py) -- encounters/desert.py's can_sense_direction()
         # always lets a debug player see exits, which would make the
         # "no compass = lost direction" phase of the demo silently pass
         # for the wrong reason. Start with it off; bot_desert_compass.py
