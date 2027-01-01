@@ -128,7 +128,9 @@ class Bot:
         if init is None:
             return False
         await _send(writer, {'server_id': init.get('server_id', 'test_server'),
-                             'server_key': init.get('server_key', 'test_key')})
+                             'server_key': init.get('server_key', 'test_key'),
+                             # Said here, or a guest is asked for it at login.
+                             'columns': 80, 'rows': 25})
         for _ in range(40):
             msg = await _recv(reader, timeout=5)
             if msg is None:

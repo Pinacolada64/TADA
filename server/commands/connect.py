@@ -17,6 +17,7 @@ from flags import PlayerFlags
 from net_common import user_dir, verify_password
 from messages import send_message
 from network_context import GameContext
+from screen_size import ask_screen_size
 from starting_equipment import outfit_guest
 from commands.base_command import Command, CommandResult, Mode
 from commands.help import Help, HelpCategory
@@ -326,6 +327,9 @@ class ConnectCommand(Command):
             f"Welcome, {guest_name}!",
             "You are connected as a guest.  Your session will not be saved.",
         )
+        # Before anything long is shown, so it's laid out to fit.
+        if not getattr(ctx.client, "screen_size_known", True):
+            await ask_screen_size(ctx)
         # SPUR's own introduction, the same one a new character gets
         # (commands/new_player.py's _prologue()), then what to do about it.
         # First steps go last, so they're still on screen when play starts.

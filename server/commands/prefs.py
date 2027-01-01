@@ -1001,8 +1001,8 @@ async def _pick_colors(ctx) -> None:
 # wide modern window, while still catching an obvious typo (e.g. '0' or
 # a stray extra digit) that would otherwise break box-drawing/pagination
 # math elsewhere.
-_MIN_COLS, _MAX_COLS = 20, 132
-_MIN_ROWS, _MAX_ROWS = 10, 60
+from screen_size import (MAX_COLS as _MAX_COLS, MAX_ROWS as _MAX_ROWS,
+                         MIN_COLS as _MIN_COLS, MIN_ROWS as _MIN_ROWS)
 
 
 def _client_type_presets() -> list:

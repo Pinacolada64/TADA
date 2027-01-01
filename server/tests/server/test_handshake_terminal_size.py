@@ -57,7 +57,7 @@ class TestHandshakeAppliesReportedTerminalSize(unittest.IsolatedAsyncioTestCase)
         self.assertEqual(ctx.player.client_settings.screen_columns, 40)
         self.assertEqual(ctx.player.client_settings.screen_rows, 25)
 
-    async def test_out_of_range_columns_ignored(self):
+    async def test_out_of_range_size_becomes_the_nearest_allowed(self):
         server = Server('127.0.0.1', port=0)
         server.send_message = AsyncMock()
         server.receive_message = AsyncMock(return_value={
@@ -69,14 +69,15 @@ class TestHandshakeAppliesReportedTerminalSize(unittest.IsolatedAsyncioTestCase)
 
         await server._handshake(ctx)
 
-        self.assertEqual(ctx.player.client_settings.screen_columns, 40)
-        self.assertEqual(ctx.player.client_settings.screen_rows, 25)
+        self.assertEqual(ctx.player.client_settings.screen_columns, 132)
+        self.assertEqual(ctx.player.client_settings.screen_rows, 10)
 
-    async def test_columns_beyond_prefs_custom_max_ignored(self):
+    async def test_size_beyond_prefs_custom_max_is_capped(self):
         # Matches commands/prefs.py's _MAX_COLS/_MAX_ROWS -- a client
         # reporting a size wider/taller than the "Custom" client type would
         # ever accept (e.g. a maximized modern terminal) must not produce a
-        # stored value manual entry would reject.
+        # stored value manual entry would reject. It used to be ignored,
+        # which left 40-column text in a 200-column window.
         server = Server('127.0.0.1', port=0)
         server.send_message = AsyncMock()
         server.receive_message = AsyncMock(return_value={
@@ -88,8 +89,8 @@ class TestHandshakeAppliesReportedTerminalSize(unittest.IsolatedAsyncioTestCase)
 
         await server._handshake(ctx)
 
-        self.assertEqual(ctx.player.client_settings.screen_columns, 40)
-        self.assertEqual(ctx.player.client_settings.screen_rows, 25)
+        self.assertEqual(ctx.player.client_settings.screen_columns, 132)
+        self.assertEqual(ctx.player.client_settings.screen_rows, 60)
 
 
 if __name__ == '__main__':
