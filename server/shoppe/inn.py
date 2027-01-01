@@ -31,6 +31,7 @@ import random
 
 from network_context import GameContext
 from presence import prompt_in_area, visit_area
+from shoppe.inn_regulars import regulars
 
 log = logging.getLogger(__name__)
 
@@ -116,7 +117,7 @@ async def main(ctx: GameContext) -> None:
         '"Hail and well met, mighty adventurer! Art Thou here for [R]est or to '
         '[B]uy food and drink for your journey?"',
     ])
-    async with visit_area(ctx, 'Inn'):
+    async with visit_area(ctx, 'Inn'), regulars(ctx, 'Inn'):
         await _inn_session(ctx)
 
 
