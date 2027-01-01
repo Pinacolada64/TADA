@@ -85,3 +85,15 @@ def set_state(obj, state: str, *, by: str | None = None) -> None:
             data[obj.key]['by'] = by
     _save(data)
     log.info('Scenery %s is now %s', obj.key, state)
+
+
+def forget_missing_states(scenery: dict) -> None:
+    """Put an object back to how it starts if the state it was in is gone,
+    because somebody renamed or removed it. Without this the object would
+    have no text and no rules, and would seem to vanish."""
+    for objects in scenery.values():
+        for obj in objects:
+            # a "same_as" object needn't list every state, so ask the owner
+            owns_state = obj.key == f'{obj.level}/{obj.room}/{obj.name}'
+            if owns_state and current_state(obj) not in obj.states:
+                set_state(obj, obj.start)
