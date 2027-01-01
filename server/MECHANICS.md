@@ -1032,6 +1032,7 @@ No SPUR-source mechanic exists for wager/stakes (gold only changes hands via win
   `prompt_in_area()`) — players there see each other arrive and leave, get
   an "Also here:" line, and can talk with `SAY` at any prompt; `LOOK` shows
   the place and who's in it (in the Shoppe too), not the map room outside;
+  `GET` and `DROP` are refused, since the floor is the map room's;
   both places now keep you until you choose to leave. Not in SPUR, which had one
   player on at a time.
 - ✅ **Talking in the Wall Bar & Grill** (`presence.py`'s

@@ -14,10 +14,14 @@ from unittest.mock import MagicMock, patch
 from bar.main import Bar, enter_bar
 from base_classes import PlayerMoneyTypes
 from commands.command_processor import CommandProcessor
+from commands.drop import DropCommand
+from commands.get import GetCommand
 from commands.look import LookCommand
 from commands.pose import PoseCommand
 from commands.quit import QuitCommand
 from commands.say import SayCommand
+from flags import PlayerFlags
+from items import Item, ItemCategory
 from network_context import GameContext
 from player import Player
 from presence import enter_area
@@ -181,6 +185,15 @@ class TestCompany(unittest.IsolatedAsyncioTestCase):
             await LookCommand().execute(visitor, 'guide')
         self.assertEqual(visitor.sent[-1], "You don't see any 'guide' here.")
 
+    async def test_get_and_drop_are_refused(self):
+        visitor = await self._visitor()
+        visitor.player.inventory.add(Item(id_number=1, name='lamp', category=ItemCategory.ITEM))
+        await GetCommand().execute(visitor, 'guide')
+        self.assertEqual(visitor.sent[-1], "I wouldn't touch that if I were you.")
+        await DropCommand().execute(visitor, 'lamp')
+        self.assertEqual(visitor.sent[-1], 'You might never see it again.')
+        self.assertEqual(len(list(visitor.player.inventory.entries())), 1)
+
     async def test_look_in_the_shoppe(self):
         visitor = await self._visitor()
         await LookCommand().execute(visitor)
@@ -233,6 +246,18 @@ class TestTalkInTheBar(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(any('dim and smoky' in l for l in visitor.sent))
         self.assertFalse(visitor.closing)           # QUIT just left the bar
         self.assertEqual(visitor._q, ['n'])
+
+    async def test_d_is_for_staff(self):
+        for flag, allowed in ((None, False), (PlayerFlags.ADMIN, True),
+                              (PlayerFlags.DUNGEON_MASTER, True)):
+            with self.subTest(flag=flag):
+                self.server = SimpleNamespace(clients={})
+                visitor = _Ctx(self.server, 'Rulan', ['d', 'q'])
+                if flag:
+                    visitor.player.set_flag(flag)
+                before = visitor.player.is_debug
+                await enter_bar(visitor)
+                self.assertEqual(visitor.player.is_debug != before, allowed)
 
     async def test_at_somebodys_table(self):
         """Vinny, Skip and the rest have menus of their own."""

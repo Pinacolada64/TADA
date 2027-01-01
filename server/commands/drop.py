@@ -155,6 +155,12 @@ class DropCommand(Command):
         player    = ctx.player
         inventory = getattr(player, 'inventory', None)
 
+        # The Inn, the bar...: it would land in the map room outside.
+        from presence import current_area
+        if current_area(ctx.client):
+            await ctx.send('You might never see it again.')
+            return CommandResult.ok()
+
         if inventory is None:
             await ctx.send('You are carrying nothing.')
             return CommandResult.ok()

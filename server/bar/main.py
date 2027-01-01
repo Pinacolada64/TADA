@@ -6,6 +6,7 @@ from typing import Callable, Optional
 from network_context import GameContext
 from player import Player
 from flags import PlayerFlags
+from helpstaff.duty import is_admin_or_dm
 from items import Rations
 from presence import enter_area, leave_area, broadcast_area, others_present, prompt_with_commands, prompt_with_talk
 
@@ -334,7 +335,7 @@ async def enter_bar(ctx: GameContext, *, through_floor: bool = False) -> None:
                 await _bar_help(ctx)
             elif command == 'g' and bar.can_go_here and callable(bar.go_routine):
                 await bar.go_routine(ctx, bar)
-            elif command == 'd':
+            elif command == 'd' and is_admin_or_dm(player):
                 player.toggle_flag(PlayerFlags.DEBUG_MODE, True)
             elif command == 'x':
                 player.toggle_flag(PlayerFlags.EXPERT_MODE, True)
