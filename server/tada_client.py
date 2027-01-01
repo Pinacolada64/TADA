@@ -4,7 +4,7 @@
 Layout
 ------
 ┌─────────────────────────────────────────┐
-│  output area  (scrollable, PgUp/PgDn)  │
+│  output area  (scrollable, PgUp/PgDn) ▒│
 ├─────────────────────────────────────────┤
 │  status bar   (connection / mode)       │
 ├─────────────────────────────────────────┤
@@ -35,6 +35,7 @@ from prompt_toolkit.key_binding import KeyBindings
 from prompt_toolkit.layout.containers import (
     HSplit, VSplit, Window, WindowAlign, ConditionalContainer, Float, FloatContainer)
 from prompt_toolkit.layout.controls import BufferControl, FormattedTextControl
+from prompt_toolkit.layout.margins import ScrollbarMargin
 from prompt_toolkit.layout.dimension import Dimension
 from prompt_toolkit.layout.layout import Layout
 from prompt_toolkit.layout.processors import BeforeInput, Processor, Transformation
@@ -56,6 +57,10 @@ _WELCOME_RE = re.compile(r'^Welcome, ([^,!]+)')
 
 _STYLE = Style.from_dict({
     'output-field':        'bg:#1a1a2e #e0e0e0',
+    # Scrollbar: the track, the part that moves, and the arrows at each end
+    'scrollbar.background': 'bg:#2c2c4a',
+    'scrollbar.button':     'bg:#a0c4ff',
+    'scrollbar.arrow':      'bg:#2c2c4a #a0c4ff bold',
     'status-bar':          'bg:#16213e #a0c4ff bold',
     'status-bar-logging':  'bg:#16213e #f0a500 bold',
     'input-field':         'bg:#0f3460 #e0e0e0',
@@ -261,6 +266,7 @@ def _force_quit(app: 'Application', writer: asyncio.StreamWriter | None = None) 
 # ---------------------------------------------------------------------------
 
 _SCROLLBACK = 2000   # maximum lines kept in the output buffer
+_SCROLLBAR_WIDTH = 1 # columns the scrollbar takes from the output area
 
 # Set by main() when --log is passed. Every line that ever reaches the
 # output buffer (server output and disconnect notices), and '> <text>' for
@@ -423,6 +429,9 @@ def _build_app(state: ClientState) -> tuple[Application, Buffer, Buffer]:
         ),
         wrap_lines=True,
         style='class:output-field',
+        # Shows where you are in the scrollback. It takes the last column, so
+        # _login() tells the server the screen is that much narrower.
+        right_margins=[ScrollbarMargin(display_arrows=True)],
     )
 
     # --- status bar ---
@@ -651,12 +660,14 @@ async def _login(
     # blank line under any server-formatted output that happens to fill
     # the screen exactly (box-drawing borders in particular, since
     # frame_text() sizes them to screen_columns on the nose). Reporting
-    # columns - 1 keeps every server-wrapped line and border strictly
+    # one fewer keeps every server-wrapped line and border strictly
     # narrower than the real window, so that phantom row never occurs --
     # cheaper and less fragile than trying to patch already-formatted
     # lines back apart client-side after the fact.
+    #
+    # And one fewer again, because the scrollbar uses the last column.
     term_size = shutil.get_terminal_size(fallback=(80, 25))
-    report_columns = max(1, term_size.columns - 1)
+    report_columns = max(1, term_size.columns - 1 - _SCROLLBAR_WIDTH)
     await _send_message(writer, {
         'mode':             'init',
         'server_id':        'test_server',

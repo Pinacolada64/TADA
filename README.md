@@ -102,7 +102,7 @@ A native-mode C128 client built from the same code base:
 
 ### Python terminal client
 
-`server/tada_client.py` is a [prompt_toolkit](https://python-prompt-toolkit.readthedocs.io/) client for any modern terminal. It has a scrollable output pane (PgUp/PgDn), a status bar, a settings window (F1 or Ctrl-O), and a dedicated input line, so incoming messages never garble what you're typing. It also has optional session logging. Ready-made bundles for Linux, macOS, and Windows (no Python install needed) are on the [Releases page](https://github.com/Pinacolada64/TADA/releases) as `client-v*` tags. See [`server/BUILD-CLIENT.md`](server/BUILD-CLIENT.md). `server/simple_client.py` is a lighter `colorama`-based alternative.
+`server/tada_client.py` is a [prompt_toolkit](https://python-prompt-toolkit.readthedocs.io/) client for any modern terminal. It has a scrollable output pane (PgUp/PgDn) with a scrollbar, a status bar, a settings window (F1 or Ctrl-O), and a dedicated input line, so incoming messages never garble what you're typing. It also has optional session logging. Ready-made bundles for Linux, macOS, and Windows (no Python install needed) are on the [Releases page](https://github.com/Pinacolada64/TADA/releases) as `client-v*` tags. See [`server/BUILD-CLIENT.md`](server/BUILD-CLIENT.md). `server/simple_client.py` is a lighter `colorama`-based alternative.
 
 Out of the box, `tada_client.py` connects to the public alpha server. It remembers your character names (never passwords) and settings in `.tada_client.json` in your home folder. `connect guest` lets you look around without an account, and `new` creates a character.
 

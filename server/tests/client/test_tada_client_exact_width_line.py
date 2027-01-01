@@ -24,6 +24,7 @@ than the real terminal width during the handshake (server_key/columns
 init message), so every line the server wraps or draws to screen_columns
 -- including borders -- is strictly narrower than the real window and can
 never hit the exact-width case that trips the prompt_toolkit artifact.
+The scrollbar takes one more column, so it's now two narrower.
 
 Run with:
     python -m pytest tests/client/test_tada_client_exact_width_line.py -v
@@ -78,9 +79,9 @@ class TestHandshakeReportsNarrowerThanRealWidth(unittest.TestCase):
 
         return _sent_init_payload(writer)
 
-    def test_reports_one_column_narrower_than_real_terminal_width(self):
+    def test_leaves_a_spare_column_and_one_for_the_scrollbar(self):
         payload = self._run_login()
-        self.assertEqual(payload['columns'], 99)
+        self.assertEqual(payload['columns'], 98)
         self.assertEqual(payload['rows'], 39)
 
     def test_never_reports_zero_or_negative_columns(self):
