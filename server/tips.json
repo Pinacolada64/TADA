@@ -19,5 +19,6 @@
   "If you should come across an unconsc-ious player, use [LOOT] to see if he is carrying any valuable items. You can [LOOT] one such item per session (Civys will not be allowed to stay in the shop if they [LOOT] that session).",
   "If you leave %n in the dungeon, [GIVE] your most valuable items to your Allies if possible. Any items left with an Ally are safe from [LOOT].",
   "The higher your percentage of shield or armor, the better the chance that a monster will not slip by them.",
-  "Allies with a ! after their names are 'elite' allies. They tend to be more loyal than other allies, have light armor and will not attack you if you refuse to give them food when you [EAT] or [DRINK]."
+  "Allies with a ! after their names are 'elite' allies. They tend to be more loyal than other allies, have light armor and will not attack you if you refuse to give them food when you [EAT] or [DRINK].",
+  "In the same room with a book? Pick it up first to [READ] it."
 ]

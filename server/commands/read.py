@@ -134,9 +134,28 @@ def _book_entries(player):
     inv = getattr(player, 'inventory', None)
     if inv is None:
         return []
-    return [e for e in inv.entries()
-            if getattr(e.item, 'type', None) == ItemType.BOOK
-            or _is_readable_special(e.item)]
+    return [e for e in inv.entries() if _is_readable(e.item)]
+
+
+def _is_readable(item) -> bool:
+    return getattr(item, 'type', None) == ItemType.BOOK or _is_readable_special(item)
+
+
+async def _tip_book_here(ctx: GameContext, pattern: str = '', only_ids=None) -> None:
+    """READ just failed. If a book they could mean is lying in the room,
+    tell players who aren't in Expert Mode to pick it up first. Shown every
+    time, since it explains what just went wrong."""
+    from commands.get import _room_available_items
+    from formatting import titled_box
+    if ctx.player.is_expert:
+        return
+    for name, entry, _remove_fn in _room_available_items(ctx):
+        if (_is_readable(entry.item) and pattern in name.lower()
+                and (only_ids is None or _item_number(entry.item) in only_ids)):
+            await ctx.send(titled_box(
+                ctx, 'Tip', 'In the same room with a book? Pick it up first to '
+                            '|command|READ|reset| it.'))
+            return
 
 
 async def _read_scrap_of_paper(ctx: GameContext, player) -> None:
@@ -323,6 +342,7 @@ class ReadCommand(Command):
                                       "around after reading -- only a SCROLL is consumed, "
                                       "burning up on the spot whatever effect it grants."),
         ],
+        notes    = ['You have to be carrying a book to read it. |command|GET|reset| it first.'],
     )
 
     async def execute(self, ctx: GameContext, *args) -> CommandResult:
@@ -339,6 +359,7 @@ class ReadCommand(Command):
                        and pattern in (getattr(e.item, 'name', '') or '').lower()]
             if not entries:
                 await ctx.send('Not smart enough to read!')
+                await _tip_book_here(ctx, pattern, _ANYONE_CAN_READ)
                 return CommandResult.ok()
 
         # Statue's plaque (Ryan's request): not a real book/inventory item,
@@ -358,6 +379,7 @@ class ReadCommand(Command):
 
         if not entries:
             await ctx.send('You have no books!')
+            await _tip_book_here(ctx, ' '.join(args).lower())
             return CommandResult.ok()
 
         if args:
@@ -366,6 +388,7 @@ class ReadCommand(Command):
                        if pattern in (getattr(e.item, 'name', '') or '').lower()]
             if not matches:
                 await ctx.send(f'You are not carrying anything matching "{" ".join(args)}".')
+                await _tip_book_here(ctx, pattern)
                 return CommandResult.ok()
             entry = matches[0]
         else:

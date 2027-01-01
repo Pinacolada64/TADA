@@ -1533,7 +1533,14 @@ def titled_box(ctx, title: str, body: str | list[str], width: int | None = None,
     paragraphs = [body] if isinstance(body, str) else body
     lines: list[str] = []
     for paragraph in paragraphs:
-        lines.extend(textwrap.wrap(paragraph, width=width - 4) or [''])
+        # textwrap counts |command|...|reset| as visible text, so it's only
+        # for what wrap_text() can't do: split a word too long for the box,
+        # such as a web address in a quoted post.
+        for line in wrap_text(paragraph.replace('\n', ' '), width - 4):
+            if _visible_len(line) > width - 4:
+                lines.extend(textwrap.wrap(line, width=width - 4))
+            else:
+                lines.append(line)
     return make_box_for_settings(
         settings, lines, title=title, width=width,
         frame_color=frame_color, title_color=title_color, text_color=text_color,
