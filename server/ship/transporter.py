@@ -22,6 +22,7 @@ import logging
 import random
 
 from network_context import GameContext
+from presence import prompt_with_talk
 
 log = logging.getLogger(__name__)
 
@@ -44,7 +45,7 @@ async def main(ctx: GameContext) -> bool:
         return False
 
     while True:
-        raw = await ctx.prompt('TRANSPORTER ROOM: Coordinates ->')
+        raw = await prompt_with_talk(ctx, 'TRANSPORTER ROOM: Coordinates ->')
         if raw is None or not raw.strip() or raw.strip().upper() == 'Q':
             return False
         try:
@@ -55,7 +56,7 @@ async def main(ctx: GameContext) -> bool:
             break
         await ctx.send('Wrong!')
 
-    raw = await ctx.prompt('LEVEL ->', preamble_lines=['LEVEL: [1] [2] [3] [4] [5]->'])
+    raw = await prompt_with_talk(ctx, 'LEVEL ->', preamble_lines=['LEVEL: [1] [2] [3] [4] [5]->'])
     if raw is None:
         return False
     try:

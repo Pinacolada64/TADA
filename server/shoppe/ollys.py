@@ -4,7 +4,7 @@ import logging
 import os
 
 from network_context import GameContext
-from presence import try_global_command
+from presence import try_global_command, prompt_with_talk, prompt_with_commands
 from tada_utilities import is_or_are, tip
 
 log = logging.getLogger(__name__)
@@ -138,7 +138,7 @@ async def _ammo_section(ctx: GameContext, player, inv, objects_by_num: dict) -> 
         lines += ['', f'Enter item number, ? to re-list{shop_menu_hint(player)}, or [Q] Leave.', '']
         await ctx.send(lines)
 
-        raw = await ctx.prompt('Your Choice')
+        raw = await prompt_with_talk(ctx, 'Your Choice')
         if raw is None:
             return
         choice = raw.strip().upper()
@@ -207,7 +207,7 @@ async def _ammo_section(ctx: GameContext, player, inv, objects_by_num: dict) -> 
             continue
 
         await ctx.send(f"You choose {name} for {cost} gold?")
-        raw = await ctx.prompt('Confirm (Y/N)')
+        raw = await prompt_with_talk(ctx, 'Confirm (Y/N)')
         if raw is None or raw.strip().upper() != 'Y':
             continue
 
@@ -283,8 +283,8 @@ async def _booby_section(ctx: GameContext, player, inv, objects_by_num: dict) ->
 
     while True:
         await ctx.send(f'Cost=1000.  Purchase Booby Trap.')
-        raw = await ctx.prompt(
-            'Code',
+        raw = await prompt_with_commands(ctx,
+            'Code', own_words=('quit',),
             preamble_lines=[f'Disarm code [{_BOOBY_CODES}] or [Q] Leave{shop_menu_hint(player)}'])
         if raw is None:
             return
@@ -323,7 +323,7 @@ async def _booby_section(ctx: GameContext, player, inv, objects_by_num: dict) ->
         name = it.get('name', f'booby trap (code {choice})')
 
         await ctx.send(f"You choose {name} for {_BOOBY_TRAP_COST} gold?")
-        raw = await ctx.prompt('Confirm (Y/N)')
+        raw = await prompt_with_talk(ctx, 'Confirm (Y/N)')
         if raw is None or raw.strip().upper() != 'Y':
             continue
 
@@ -483,8 +483,8 @@ async def main(ctx: GameContext) -> None:
     from shoppe.inventory_tools import handle_shop_key, shop_menu_hint
 
     while True:
-        raw = await ctx.prompt(
-            'Choice',
+        raw = await prompt_with_commands(ctx,
+            'Choice', own_words=('help', 'quit'),
             preamble_lines=[f'[A]mmo, [B]ooby traps, [H]elp, or [Q] Leave{shop_menu_hint(player)}'])
         if raw is None:
             return

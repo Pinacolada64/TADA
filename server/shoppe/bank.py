@@ -3,6 +3,7 @@ import json
 import logging
 
 from network_context import GameContext
+from presence import prompt_with_commands, prompt_with_talk
 
 log = logging.getLogger(__name__)
 
@@ -79,17 +80,20 @@ async def main(ctx: GameContext) -> None:
             '',
         ])
 
-        raw = await ctx.prompt(
-            'Choice',
+        raw = await prompt_with_commands(ctx,
+            'Choice', own_words=('quit',),
             preamble_lines=['[D]eposit, [W]ithdraw, [T]ransfer, or [Q] Leave'])
         if raw is None:
             return
+        # Look again: a command typed at the prompt (GIVE...) may have spent some
+        in_bank = player.get_silver(PlayerMoneyTypes.IN_BANK)
+        in_hand = player.get_silver(PlayerMoneyTypes.IN_HAND)
         cmd = raw.strip().upper()[:1]
         if not cmd or cmd == 'Q':
             return
 
         if cmd == 'D':
-            raw = await ctx.prompt('[ Deposit ] - How much?')
+            raw = await prompt_with_talk(ctx, '[ Deposit ] - How much?')
             if not raw or not raw.strip():
                 return
             try:
@@ -107,7 +111,7 @@ async def main(ctx: GameContext) -> None:
             player.unsaved_changes = True
 
         elif cmd == 'W':
-            raw = await ctx.prompt('[ Withdraw ] - How much?')
+            raw = await prompt_with_talk(ctx, '[ Withdraw ] - How much?')
             if not raw or not raw.strip():
                 return
             try:
@@ -136,7 +140,7 @@ async def main(ctx: GameContext) -> None:
                 await ctx.send("You can't transfer silver to yourself.")
                 continue
 
-            raw = await ctx.prompt('Give how much?')
+            raw = await prompt_with_talk(ctx, 'Give how much?')
             if not raw or not raw.strip():
                 continue
             try:

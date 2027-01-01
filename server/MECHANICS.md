@@ -1035,6 +1035,10 @@ No SPUR-source mechanic exists for wager/stakes (gold only changes hands via win
   `GET` and `DROP` are refused, since the floor is the map room's;
   both places now keep you until you choose to leave. Not in SPUR, which had one
   player on at a time.
+- ✅ **Ordinary commands everywhere indoors** — every menu in the Shoppe,
+  guild HQs, Ship's Stores, Allies' Guild and Jake's Stable uses
+  `prompt_with_commands()`, and the questions they ask use
+  `prompt_with_talk()`. A new indoor menu should do the same.
 - ✅ **Talking in the Wall Bar & Grill** (`presence.py`'s
   `prompt_with_talk()`) — `SAY`, `POSE` and `WHISPER` work at each NPC's table,
   and every ordinary command at the bar's own prompt

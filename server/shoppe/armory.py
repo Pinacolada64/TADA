@@ -4,7 +4,7 @@ import logging
 import os
 
 from network_context import GameContext
-from presence import try_global_command
+from presence import try_global_command, prompt_with_commands, prompt_with_talk
 
 log = logging.getLogger(__name__)
 
@@ -72,7 +72,7 @@ async def _buy(ctx: GameContext, player, inv, all_weapons) -> None:
 
     while True:
         if _owned_count() >= _WEAPON_MAX:
-            raw = await ctx.prompt(
+            raw = await prompt_with_talk(ctx,
                 'Sell one?',
                 preamble_lines=[
                     'I am sorry, but you have no room for more weapons.  '
@@ -82,7 +82,7 @@ async def _buy(ctx: GameContext, player, inv, all_weapons) -> None:
                 await _sell(ctx, player, inv, all_weapons)
             return
 
-        raw = await ctx.prompt(
+        raw = await prompt_with_talk(ctx,
             'Your Choice',
             preamble_lines=[f'(?=List, [Q] Leave{shop_menu_hint(player)})'])
         if raw is None:
@@ -120,7 +120,7 @@ async def _buy(ctx: GameContext, player, inv, all_weapons) -> None:
         price  = matched['price']
         await ctx.send(f"You choose the {matched['name']} for {price} silver,")
 
-        raw = await ctx.prompt('Try it?', preamble_lines=['Do you wish to try it out first?'])
+        raw = await prompt_with_talk(ctx, 'Try it?', preamble_lines=['Do you wish to try it out first?'])
         if raw and raw.strip().upper() == 'Y':
             wc = matched.get('weapon_class', '')
             await ctx.send([
@@ -131,7 +131,7 @@ async def _buy(ctx: GameContext, player, inv, all_weapons) -> None:
                 '',
             ])
 
-        raw = await ctx.prompt('Buy it?')
+        raw = await prompt_with_talk(ctx, 'Buy it?')
         if raw is None or raw.strip().upper() != 'Y':
             continue
 
@@ -199,7 +199,7 @@ async def _sell(ctx: GameContext, player, inv, all_weapons) -> None:
             lines.append(f"  {i}. {entry.item.name}")
         await ctx.send(lines)
 
-        raw = await ctx.prompt(
+        raw = await prompt_with_talk(ctx,
             'Which',
             preamble_lines=[f'Which ([Q] Leave{shop_menu_hint(player)})'])
         if raw is None or raw.strip().upper() == 'Q':
@@ -245,7 +245,7 @@ async def _sell(ctx: GameContext, player, inv, all_weapons) -> None:
                 offer = a * 14
 
         await ctx.send(f"I will give you {offer} silver for the {entry.item.name}.")
-        raw = await ctx.prompt('Accept?', preamble_lines=["Doest thou accept MY offer?"])
+        raw = await prompt_with_talk(ctx, 'Accept?', preamble_lines=["Doest thou accept MY offer?"])
         if raw is None or raw.strip().upper() != 'Y':
             continue
 
@@ -330,7 +330,7 @@ async def _repair(ctx: GameContext, player, inv) -> None:
         lines += ['', '[Q] Leave', '']
         await ctx.send(lines)
 
-        raw = await ctx.prompt(
+        raw = await prompt_with_talk(ctx,
             'Item #',
             preamble_lines=['Repair which (?=List, [Q] Leave)'])
         if raw is None:
@@ -362,7 +362,7 @@ async def _repair(ctx: GameContext, player, inv) -> None:
         cost    = missing * max(price, 1)
 
         await ctx.send(f"'I will fix the {entry.item.name} for {cost} silver.'")
-        raw = await ctx.prompt('Ok? (Y/N)')
+        raw = await prompt_with_talk(ctx, 'Ok? (Y/N)')
         if raw is None or raw.strip().upper() != 'Y':
             continue
 
@@ -429,7 +429,7 @@ async def protection(ctx: GameContext, *, item_ids: set[int] | None = None) -> N
         lines += ['', '[R]epair', '[Q] Leave', '']
         await ctx.send(lines)
 
-        raw = await ctx.prompt(
+        raw = await prompt_with_talk(ctx,
             'Your Choice',
             preamble_lines=[f'Your Choice (?=List{shop_menu_hint(player)})'])
         if raw is None:
@@ -464,7 +464,7 @@ async def protection(ctx: GameContext, *, item_ids: set[int] | None = None) -> N
             continue
 
         await ctx.send(f"You choose {chosen['name']} for {price} silver?")
-        raw = await ctx.prompt('Confirm (Y/N)')
+        raw = await prompt_with_talk(ctx, 'Confirm (Y/N)')
         if raw is None or raw.strip().upper() != 'Y':
             continue
 
@@ -522,8 +522,8 @@ async def main(ctx: GameContext, *, item_ids: set[int] | None = None) -> None:
     await ctx.send('The weapons master eyes you, grinning with a mouthful of yellowed teeth.')
 
     while True:
-        raw = await ctx.prompt(
-            'Choice',
+        raw = await prompt_with_commands(ctx,
+            'Choice', own_words=('quit',),
             preamble_lines=['Wouldst thou be interested in [P]rotection or [W]eaponry?'])
         if raw is None:
             return
@@ -543,7 +543,8 @@ async def main(ctx: GameContext, *, item_ids: set[int] | None = None) -> None:
         all_weapons = [w for w in all_weapons if w.get('number') in item_ids]
 
     while True:
-        raw = await ctx.prompt('Choice', preamble_lines=['Wouldst thou [B]uy or [S]ell?'])
+        raw = await prompt_with_commands(ctx, 'Choice', own_words=('quit',),
+                                         preamble_lines=['Wouldst thou [B]uy or [S]ell?'])
         if raw is None or raw.strip().upper()[:1] in ('', 'Q'):
             return
         cmd = raw.strip().upper()[:1]

@@ -10,6 +10,7 @@ Resign. Its Cast Out is the HQ's own ban option (main._ban_management).
 from __future__ import annotations
 
 from guild_hq import guildmaster
+from presence import prompt_with_commands, prompt_with_talk
 
 
 def _members(ctx, guild_key: str) -> list:
@@ -80,7 +81,7 @@ async def _list_members(ctx, guild_key: str) -> None:
     await ctx.send(lines)
 
     while True:
-        raw = await ctx.prompt('Status of member #', preamble_lines=[
+        raw = await prompt_with_talk(ctx, 'Status of member #', preamble_lines=[
             f'(1-{len(members)}, or {ctx.player.return_key} to go back)'])
         if raw is None or not raw.strip():
             return
@@ -125,7 +126,7 @@ async def main(ctx, player, state: dict, info: dict) -> None:
         if len(options) == 1:       # only 'Go back'
             return
 
-        raw = await ctx.prompt('Guildmaster', preamble_lines=[
+        raw = await prompt_with_commands(ctx, 'Guildmaster', own_words=('list', 'quit'), preamble_lines=[
             '', *(f'  [{k}] {label}' for k, label in options), ''])
         if raw is None:
             return
@@ -153,7 +154,7 @@ async def main(ctx, player, state: dict, info: dict) -> None:
                 add_log(state, record['name'], 'IS NOW', 'Guildmaster')
 
         elif choice == 'R':
-            raw = await ctx.prompt('Resign? y/[N]')
+            raw = await prompt_with_talk(ctx, 'Resign? y/[N]')
             if raw is None or raw.strip().upper() != 'Y':
                 continue
             record = guildmaster.step_down(key, player.name)

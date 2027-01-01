@@ -3,7 +3,7 @@ import logging
 import random
 
 from network_context import GameContext
-from presence import try_global_command
+from presence import try_global_command, prompt_with_talk
 
 log = logging.getLogger(__name__)
 
@@ -130,7 +130,7 @@ async def _buy_spellbook(ctx: GameContext, player, inv, is_adept: bool) -> None:
         return
 
     await ctx.send(f'A Spell Book costs {_SPELLBOOK_PRICE} silver.')
-    raw = await ctx.prompt('Buy one?')
+    raw = await prompt_with_talk(ctx, 'Buy one?')
     if raw is None or raw.strip().upper() != 'Y':
         return
 
@@ -264,7 +264,7 @@ async def main(ctx: GameContext) -> None:
         '"Are you here to learn a spell?"',
         '',
     ])
-    raw = await ctx.prompt('Y/N')
+    raw = await prompt_with_talk(ctx, 'Y/N')
     if raw is None or raw.strip().upper() != 'Y':
         await ctx.send('Return when you are ready.')
         return
@@ -295,7 +295,7 @@ async def main(ctx: GameContext) -> None:
             await ctx.send('Sorry, Non-Adepts can only learn six spells..')
             return
 
-        raw = await ctx.prompt(
+        raw = await prompt_with_talk(ctx,
             'Learn which spell?',
             preamble_lines=[f'(?=List, i#=Info, BOOK=Buy Spell Book, [Q] Leave{shop_menu_hint(player)})'])
         if raw is None:
@@ -360,7 +360,7 @@ async def main(ctx: GameContext) -> None:
         in_hand = player.get_silver(PlayerMoneyTypes.IN_HAND)
 
         await ctx.send(f"You have chosen {sp['name']} for {price} silver.")
-        raw = await ctx.prompt('Is this correct?')
+        raw = await prompt_with_talk(ctx, 'Is this correct?')
         if raw is None or raw.strip().upper() != 'Y':
             continue
 

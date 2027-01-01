@@ -24,6 +24,7 @@ from bar.ally_data import AllyFlags, add_ally_item
 from commands.give import _mount_capacity
 from commands.inv import _CATEGORY_ORDER, _format_entry, _container_lines
 from network_context import GameContext
+from presence import prompt_with_commands, prompt_with_talk
 
 _CATEGORY_ORDER_STRS = [str(c) for c in _CATEGORY_ORDER]
 
@@ -84,7 +85,7 @@ async def inventory_main(ctx: GameContext) -> None:
         lines += ['', f'[S]ort by category, [D]rop an item, [{player.return_key}] to leave', '']
         await ctx.send(lines)
 
-        raw = await ctx.prompt('Pack')
+        raw = await prompt_with_commands(ctx, 'Pack', own_words=('drop',))
         if raw is None or not raw.strip():
             return
         cmd = raw.strip().lower()[:1]
@@ -105,7 +106,7 @@ async def _drop_item(ctx: GameContext, player, inv) -> None:
         return
 
     entries = list(inv)
-    raw = await ctx.prompt(
+    raw = await prompt_with_talk(ctx,
         'Item #',
         preamble_lines=[f'Drop which item (1-{len(entries)}, {player.return_key} to cancel)'])
     if raw is None or not raw.strip():
@@ -120,7 +121,7 @@ async def _drop_item(ctx: GameContext, player, inv) -> None:
 
     entry = entries[choice]
     name = getattr(entry.item, 'name', 'item')
-    confirm = await ctx.prompt(
+    confirm = await prompt_with_talk(ctx,
         'Confirm',
         preamble_lines=[f'Discard the {name} for good? This cannot be undone (y/N)'])
     if not confirm or confirm.strip().lower() not in ('y', 'yes'):
@@ -156,7 +157,7 @@ async def transfer_main(ctx: GameContext) -> None:
     lines += ['', f'[{player.return_key}] to cancel']
     await ctx.send(lines)
 
-    raw = await ctx.prompt(
+    raw = await prompt_with_talk(ctx,
         'Item #',
         preamble_lines=[f'Transfer which item (1-{len(entries)}, {player.return_key} to cancel)'])
     if raw is None or not raw.strip():
@@ -178,7 +179,7 @@ async def transfer_main(ctx: GameContext) -> None:
     lines += ['', f'[{player.return_key}] to cancel']
     await ctx.send(lines)
 
-    raw = await ctx.prompt(
+    raw = await prompt_with_talk(ctx,
         'Recipient #',
         preamble_lines=[f'Recipient (1-{len(allies)}, {player.return_key} to cancel)'])
     if raw is None or not raw.strip():

@@ -42,6 +42,16 @@ log = logging.getLogger(__name__)
 _GLOBAL_COMMAND_DENYLIST = {'go', '#'}
 
 
+def close_if_quit(ctx, result) -> None:
+    """Call with a command's result when running it from an area's prompt."""
+    # QUIT has already said its goodbyes by now, but only the main game loop
+    # looks at its result. Without this the player stayed in the shop, and
+    # could collect QUIT's experience bonus again and again.
+    data = getattr(result, 'data', None)
+    if isinstance(data, dict) and data.get('quit'):
+        ctx.closing = True
+
+
 async def try_global_command(ctx, raw: str) -> bool:
     """Attempt to dispatch *raw* as a normal game command from inside a
     virtual area's own prompt loop (Olly's, the Bar, the Bank, etc.).
@@ -76,12 +86,7 @@ async def try_global_command(ctx, raw: str) -> bool:
         return False
 
     result = await processor.process_input(raw, ctx=ctx)
-    # QUIT has already said its goodbyes by now, but only the main game loop
-    # looks at its result. Without this the player stayed in the shop, and
-    # could collect QUIT's experience bonus again and again.
-    data = getattr(result, 'data', None)
-    if isinstance(data, dict) and data.get('quit'):
-        ctx.closing = True
+    close_if_quit(ctx, result)
     return True
 
 
