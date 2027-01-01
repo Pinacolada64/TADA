@@ -180,7 +180,8 @@ class TestMainCredentialResolution(unittest.TestCase):
     def _run_main(self, argv):
         captured = {}
 
-        async def _fake_run(host, port, user_id, password, debug=False, translation='ANSI'):
+        async def _fake_run(host, port, user_id, password, debug=False, translation='ANSI',
+                            config_path=None):
             captured.update(host=host, port=port, user_id=user_id,
                             password=password, debug=debug, translation=translation)
 

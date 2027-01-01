@@ -24,6 +24,7 @@ import re
 import shutil
 import sys
 from datetime import datetime
+from pathlib import Path
 
 from prompt_toolkit import Application
 from prompt_toolkit.buffer import Buffer
@@ -90,11 +91,104 @@ class _AnsiLexer(Lexer):
         return get_line
 
 # ---------------------------------------------------------------------------
+# Config file
+# ---------------------------------------------------------------------------
+# What the client remembers between runs, in a small text file you can open
+# in any editor. It looks like this:
+#
+#     {
+#       "echo_input": false,
+#       "characters": ["railbender", "alexa"]
+#     }
+#
+# That format is called JSON. Python's json module turns it into a dictionary
+# (json.loads) and back into text (json.dumps).
+#
+# Passwords are never saved here: anyone who can open the file could read
+# them.
+
+_CONFIG_PATH = Path.home() / '.tada_client.json'   # in your home folder
+_MAX_CHARACTERS = 9     # so each name can be picked with one digit
+
+
+def _load_config(path: Path) -> dict:
+    """Read the config file. Anything missing or wrong gets its normal value,
+    so the client always starts, even if the file was edited by mistake."""
+    config = {}
+    try:
+        config = json.loads(path.read_text(encoding='utf-8'))
+        if not isinstance(config, dict):
+            raise ValueError('expected { ... }')
+    except FileNotFoundError:
+        pass            # the first run: there's no file yet
+    except OSError as e:
+        log.warning("can't read %s: %s", path, e)
+    except ValueError as e:
+        # Not valid JSON. Move it aside instead of saving over it later.
+        config = {}
+        log.warning('%s is damaged, starting a new one: %s', path, e)
+        try:
+            path.replace(path.with_suffix('.bad'))
+        except OSError:
+            pass
+
+    if not isinstance(config.get('echo_input'), bool):
+        config['echo_input'] = False
+    names = config.get('characters')
+    if not isinstance(names, list):
+        names = []
+    config['characters'] = [n for n in names if isinstance(n, str) and n][:_MAX_CHARACTERS]
+    return config
+
+
+def _save_config(path: Path, config: dict) -> bool:
+    """Write the config file. Returns False if it couldn't be saved."""
+    # Write a second file, then swap it in. If the computer stops halfway,
+    # the old file is still whole.
+    new_file = path.with_suffix('.new')
+    try:
+        new_file.write_text(json.dumps(config, indent=2) + '\n', encoding='utf-8')
+        new_file.replace(path)
+        return True
+    except OSError as e:
+        log.warning("can't save %s: %s", path, e)
+        return False
+
+
+def _remember_echo(path: Path, echo: bool) -> bool:
+    # Read the file again first, in case another open client changed it.
+    config = _load_config(path)
+    config['echo_input'] = echo
+    return _save_config(path, config)
+
+
+def _remember_character(path: Path, name: str) -> bool:
+    """Put *name* at the top of the list of characters."""
+    config = _load_config(path)
+    others = [n for n in config['characters'] if n.lower() != name.lower()]
+    config['characters'] = [name] + others[:_MAX_CHARACTERS - 1]
+    return _save_config(path, config)
+
+
+def _ask_username(characters: list[str]) -> str:
+    """Ask who to log in as: a number from the list, or any name."""
+    if not characters:
+        return input("Username [Enter: 'Guest']: ").strip() or 'guest'
+    print('Your characters:')
+    for number, name in enumerate(characters, start=1):
+        print(f'  {number}. {name}')
+    answer = input("Number or username [Enter: 'Guest']: ").strip()
+    if answer.isdecimal() and 1 <= int(answer) <= len(characters):
+        return characters[int(answer) - 1]      # lists count from 0
+    return answer or 'guest'
+
+
+# ---------------------------------------------------------------------------
 # Application state
 # ---------------------------------------------------------------------------
 
 class ClientState:
-    def __init__(self, debug: bool = False):
+    def __init__(self, debug: bool = False, config_path: Path | None = None):
         self.mode            = 'init'
         self.user_id         = None
         self.character_name  = None   # set once login succeeds -- see _receive_loop()
@@ -106,8 +200,13 @@ class ClientState:
         self.command_history: list[str] = []   # most-recent first -- see
                                                   # _HISTORY_RECALL_RE / _input_loop
         # Settings the player changes in the F1 window (see _build_app()).
-        # Not saved to disk yet, so they last until the client closes.
+        # Kept in the config file; with no config_path (as in most tests),
+        # nothing is read or saved.
+        self.config_path     = config_path
         self.echo_input      = False  # show '> look' in the output area
+        if config_path:
+            self.echo_input  = _load_config(config_path)['echo_input']
+        self.login_name      = None   # who we're logging in as, until it works
         self.settings_open   = False  # is the F1 window on screen?
 
     @property
@@ -273,6 +372,10 @@ async def _receive_loop(
                     match = _WELCOME_RE.match(line)
                     if match:
                         state.character_name = match.group(1)
+                        # The login worked, so this name is worth keeping.
+                        if state.config_path and state.login_name:
+                            _remember_character(state.config_path, state.login_name)
+                        state.login_name = None
                         break
 
             if 'mode' in msg:
@@ -352,6 +455,9 @@ def _build_app(state: ClientState) -> tuple[Application, Buffer, Buffer]:
 
     def _save_settings():
         state.echo_input = echo_checkbox.checked
+        if state.config_path and not _remember_echo(state.config_path, state.echo_input):
+            _append_output(output_buffer, [
+                f"[couldn't save {state.config_path}, so this lasts until you quit]"])
         _close_settings()
 
     settings_dialog = Dialog(
@@ -571,6 +677,7 @@ async def _login(
         await _send_message(writer, {'mode': 'login', 'type': 'command', 'text': f'connect {user_id} {password}'})
 
     state.user_id = user_id
+    state.login_name = None if user_id.lower() == 'guest' else user_id
     state.mode    = 'login'
     return True
 
@@ -586,6 +693,21 @@ async def _login(
 # first (see ClientState.__init__ and the insert(0, ...) below).
 _HISTORY_RECALL_RE = re.compile(r'^\^(\d+|\^)$')
 _HISTORY_MAX = 50   # cap growth, same spirit as _SCROLLBACK above
+
+# Logging in by hand, such as after a mistyped password: 'connect alexa ...'
+# ('con' and 'login' are the same command -- see commands/connect.py).
+_CONNECT_RE = re.compile(r'^(?:connect|con|login)\s+(\S+)', re.IGNORECASE)
+
+def _note_login_name(state: ClientState, text: str) -> None:
+    """Before login, keep track of which name the player is trying."""
+    if state.character_name:
+        return
+    match = _CONNECT_RE.match(text)
+    if match:
+        name = match.group(1)
+        state.login_name = None if name.lower() == 'guest' else name
+    elif text.lower() == 'new':
+        state.login_name = None     # a new character; its name comes later
 
 async def _input_loop(
     writer:        asyncio.StreamWriter,
@@ -623,6 +745,8 @@ async def _input_loop(
             state.command_history.insert(0, text)
             del state.command_history[_HISTORY_MAX:]
 
+        _note_login_name(state, text)
+
         # 'quit' is sent through like any other command, not special-cased
         # here -- commands/quit.py's QuitCommand asks a "Leave SPUR
         # [Y/N]?" confirmation and only sets data={'quit': True} (which
@@ -653,8 +777,8 @@ async def _input_loop(
 # ---------------------------------------------------------------------------
 
 async def run(host: str, port: int, user_id: str, password: str, debug: bool = False,
-              translation: str = 'ANSI') -> None:
-    state = ClientState(debug=debug)
+              translation: str = 'ANSI', config_path: Path | None = None) -> None:
+    state = ClientState(debug=debug, config_path=config_path)
     state.host = host
     state.port = port
 
@@ -755,12 +879,12 @@ def main() -> int:
         user_id  = args.username
         password = args.password
     else:
-        user_id  = args.username or input("Username [Enter: 'Guest']: ").strip() or 'guest'
-        password = getpass.getpass('Password: ') if user_id != 'guest' else 'guest'
+        user_id  = args.username or _ask_username(_load_config(_CONFIG_PATH)['characters'])
+        password = getpass.getpass('Password: ') if user_id.lower() != 'guest' else 'guest'
 
     try:
         asyncio.run(run(args.host, args.port, user_id, password, debug=args.debug,
-                        translation=args.translation))
+                        translation=args.translation, config_path=_CONFIG_PATH))
     except KeyboardInterrupt:
         pass
 
