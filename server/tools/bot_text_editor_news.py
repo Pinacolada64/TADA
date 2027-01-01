@@ -18,6 +18,8 @@ import argparse
 import asyncio
 import json
 
+from bot_credentials import load_password
+
 HOST = '127.0.0.1'
 PORT = 34090
 
@@ -157,6 +159,8 @@ if __name__ == '__main__':
     parser.add_argument('--host', default=HOST)
     parser.add_argument('--port', type=int, default=PORT)
     parser.add_argument('--user', default='tester')
-    parser.add_argument('--password', default='puppy123')
+    parser.add_argument('--password', default=None,
+                        help='default: from tools/.bot_credentials.json')
     args = parser.parse_args()
-    asyncio.run(main(args.host, args.port, args.user, args.password))
+    asyncio.run(main(args.host, args.port, args.user,
+                     args.password or load_password(args.user)))

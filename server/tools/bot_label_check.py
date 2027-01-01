@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 import asyncio, json
+from bot_credentials import load_password
 
 HOST = '127.0.0.1'
 PORT = 34083
@@ -59,7 +60,7 @@ async def main():
         if 'terminal type' in last.lower():
             await _send(writer, {'lines': ['A'], 'mode': 'login'})
 
-    await _send(writer, {'lines': ['connect botdummy puppy123'], 'mode': 'login'})
+    await _send(writer, {'lines': [f'connect botdummy {load_password("botdummy")}'], 'mode': 'login'})
     await _recv_all(reader, timeout=4.0)
 
     await _send(writer, {'lines': ['config victory_item_number'], 'mode': 'game'})

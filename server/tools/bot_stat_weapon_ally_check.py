@@ -36,9 +36,11 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from bot_client import _send, _recv, _print_exchange, _print_send
+from bot_credentials import load_password  # noqa: E402
 
 HOST, PORT = '127.0.0.1', 34083
-USER, PASSWORD = 'railbender', 'puppy123'
+USER = 'railbender'
+PASSWORD = load_password(USER)
 
 
 async def _handshake_plain(reader, writer) -> bool:

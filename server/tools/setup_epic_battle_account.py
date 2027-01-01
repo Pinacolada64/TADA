@@ -42,12 +42,11 @@ net_common.run_server_dir = args.dir
 from base_classes import Combination, CombinationTypes, Gender, PlayerClass, PlayerRace, PlayerMoneyTypes
 from flags import PlayerFlags
 from player import Player
-from bot_credentials import DEFAULT_PASSWORD, set_password
+from bot_credentials import password_for_setup
 from items import Item, ItemCategory, Spell, Weapon
 from inventory import Inventory
 
 _USER_DIR = Path(args.dir) / 'net'
-_PASSWORD = DEFAULT_PASSWORD
 _HERO_NAME = 'sylvanwynd'
 _ELEVATOR_COMBO = (11, 22, 33)
 _HP_PER_STRENGTH = 2
@@ -196,10 +195,9 @@ def make_anchor_account() -> None:
 
     _USER_DIR.mkdir(parents=True, exist_ok=True)
     (_USER_DIR / f'login-{_ANCHOR_NAME}.json').write_text(
-        json.dumps({'password': net_common.hash_password(_PASSWORD)}, indent=2)
+        json.dumps({'password': net_common.hash_password(password_for_setup(_ANCHOR_NAME))}, indent=2)
     )
-    set_password(_ANCHOR_NAME, _PASSWORD)
-    print(f'Created {_ANCHOR_NAME} (Fighter/Human) in {args.dir} -- password {_PASSWORD!r}, '
+    print(f'Created {_ANCHOR_NAME} (Fighter/Human) in {args.dir} -- password in tools/.bot_credentials.json, '
           f'carrying CROSSBOW + 3x bolts (unreadied)')
 
 
@@ -231,10 +229,9 @@ def make_account() -> None:
 
     _USER_DIR.mkdir(parents=True, exist_ok=True)
     (_USER_DIR / f'login-{_HERO_NAME}.json').write_text(
-        json.dumps({'password': net_common.hash_password(_PASSWORD)}, indent=2)
+        json.dumps({'password': net_common.hash_password(password_for_setup(_HERO_NAME))}, indent=2)
     )
-    set_password(_HERO_NAME, _PASSWORD)
-    print(f'Created {_HERO_NAME} (Druid/Elf) in {args.dir} -- password {_PASSWORD!r}, '
+    print(f'Created {_HERO_NAME} (Druid/Elf) in {args.dir} -- password in tools/.bot_credentials.json, '
           f'carrying DEATH AMULET + Amulet of Life (STORM BOW bought live from the Armory), '
           f'{len(_SPELLS)} spells, {len(_ALLY_NAMES)} allies, '
           f'elevator combo {"-".join(f"{n:02}" for n in _ELEVATOR_COMBO)}')

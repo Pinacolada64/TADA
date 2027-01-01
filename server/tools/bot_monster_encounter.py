@@ -41,6 +41,7 @@ import textwrap
 import time
 from datetime import datetime
 from pathlib import Path
+from bot_credentials import load_password
 
 HOST  = '127.0.0.1'
 PORT  = 34083
@@ -49,7 +50,6 @@ _STAMP = datetime.now().strftime("%Y-%m-%d_%H%M%S")
 LOG_FILE    = Path(__file__).resolve().parent.parent / f'bot_monster_encounter_{_STAMP}.log'
 EVENTS_FILE = Path(__file__).resolve().parent.parent / f'bot_monster_encounter_{_STAMP}.events.json'
 
-_PASSWORD    = 'puppy123'
 _MONSTER_ROOM = 125   # STONE ROOM: MEDUSA (#19, petrify) + Crystal Pendant (item 82)
 
 _logfile = None
@@ -473,7 +473,7 @@ async def monster_encounter(host: str, port: int) -> None:
         if not await b.connect(host, port):
             _log(f'  [{b.label}] could not connect -- aborting')
             return
-        await b.say(f'connect {b.user} {_PASSWORD}')
+        await b.say(f'connect {b.user} {load_password(b.user)}')
         await b.drain_until(lambda x: x.is_main_prompt())
 
     await deploy_order(rail)

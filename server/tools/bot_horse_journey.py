@@ -89,7 +89,6 @@ PORT  = 34083
 WIDTH = 78
 LOG_FILE = Path(__file__).resolve().parent.parent / f'bot_horse_journey_{datetime.now().strftime("%Y-%m-%d_%H%M%S")}.log'
 
-_PASSWORD = load_password()   # tools/.bot_credentials.json (gitignored)
 _ELEVATOR_COMBO = '11-22-33'
 _HORSE_ROOMS = (30, 52, 68)   # simple_server.py's _WILD_HORSE_ROOMS
 
@@ -393,9 +392,9 @@ async def journey_lasso(host: str, port: int, horse_room: int | None) -> None:
     lasso = Bot('botlasso', 'botlasso')
     if not await dummy.connect(host, port) or not await lasso.connect(host, port):
         return
-    await dummy.say(f'connect {dummy.user} {_PASSWORD}')
+    await dummy.say(f'connect {dummy.user} {load_password(dummy.user)}')
     await dummy.drain_until(lambda b: b.is_main_prompt())
-    await lasso.say(f'connect {lasso.user} {_PASSWORD}')
+    await lasso.say(f'connect {lasso.user} {load_password(lasso.user)}')
     await lasso.drain_until(lambda b: b.is_main_prompt())
 
     room = horse_room or await find_horse_room(dummy)
@@ -460,7 +459,7 @@ async def journey_druid(host: str, port: int, horse_room: int | None) -> None:
     druid = Bot('botdruid', 'botdruid')
     if not await druid.connect(host, port):
         return
-    await druid.say(f'connect {druid.user} {_PASSWORD}')
+    await druid.say(f'connect {druid.user} {load_password(druid.user)}')
     await druid.drain_until(lambda b: b.is_main_prompt())
 
     room = horse_room or await find_horse_room(druid)

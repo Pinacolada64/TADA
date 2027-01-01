@@ -32,6 +32,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from bot_spells import Bot
+from bot_credentials import load_password  # noqa: E402
 
 HOST = '127.0.0.1'
 PORT = 34083
@@ -55,7 +56,7 @@ def _pick_last(bot) -> str | None:
 
 
 async def main() -> int:
-    bot = Bot('botdummy', 'puppy123')
+    bot = Bot('botdummy', load_password('botdummy'))
     await bot.connect(HOST, PORT)
     try:
         # Bare CONFIG opens an interactive menu -- Enter quits it, else

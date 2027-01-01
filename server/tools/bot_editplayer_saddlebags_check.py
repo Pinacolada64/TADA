@@ -24,10 +24,12 @@ Run against a disposable instance, e.g.:
     .venv/bin/python tools/bot_editplayer_saddlebags_check.py
 """
 import asyncio, json, sys
+from bot_credentials import load_password
 
 HOST = '127.0.0.1'
 PORT = 34093
-USER, PASSWORD = 'botdummy', 'puppy123'
+USER = 'botdummy'
+PASSWORD = load_password(USER)
 
 
 async def _send(w, o):

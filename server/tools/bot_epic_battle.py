@@ -48,6 +48,7 @@ import textwrap
 import time
 from datetime import datetime
 from pathlib import Path
+from bot_credentials import load_password
 
 HOST  = '127.0.0.1'
 PORT  = 34190
@@ -56,7 +57,6 @@ _STAMP = datetime.now().strftime("%Y-%m-%d_%H%M%S")
 LOG_FILE    = Path(__file__).resolve().parent.parent / f'bot_epic_battle_{_STAMP}.log'
 EVENTS_FILE = Path(__file__).resolve().parent.parent / f'bot_epic_battle_{_STAMP}.events.json'
 
-_PASSWORD = 'puppy123'
 
 # Room numbers confirmed live from level_1.json / level_5.json (see
 # tools/BOT_README.md's method: room dicts carry their real game 'number'
@@ -832,7 +832,7 @@ async def epic_battle(host: str, port: int) -> None:
         if not await b.connect(host, port):
             _log(f'  [{b.label}] could not connect -- aborting')
             return
-        await b.say(f'connect {b.user} {_PASSWORD}')
+        await b.say(f'connect {b.user} {load_password(b.user)}')
         await b.drain_until(lambda x: x.is_main_prompt())
 
     await run_phase('ready-crossbow', ready_weapon(anchor, 'crossbow'), timeout=30)

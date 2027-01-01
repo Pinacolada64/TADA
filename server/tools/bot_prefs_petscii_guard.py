@@ -4,6 +4,7 @@ from an ANSI-connected (tada_client.py-like) session via PREFS, and
 confirm no raw PETSCII bytes leak into the transcript."""
 import asyncio
 import json
+from bot_credentials import load_password
 
 HOST = '127.0.0.1'
 PORT = 34083
@@ -64,7 +65,7 @@ async def main():
             await _send(writer, {'lines': ['A'], 'mode': 'login'})
 
     script = [
-        ('connect botdummy puppy123', 'login'),
+        (f'connect botdummy {load_password("botdummy")}', 'login'),
         ('prefs', 'game'),
         ('t', 'game'),
         ('3', 'game'),      # Commodore 128, 80 col -- the hardcopy.0 scenario

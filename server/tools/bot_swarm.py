@@ -60,6 +60,7 @@ import time
 from collections import Counter
 from datetime import datetime
 from pathlib import Path
+from bot_credentials import load_password
 
 HOST  = '127.0.0.1'
 PORT  = 34190
@@ -67,7 +68,6 @@ WIDTH = 78
 _STAMP = datetime.now().strftime("%Y-%m-%d_%H%M%S")
 LOG_FILE = Path(__file__).resolve().parent.parent / f'bot_swarm_{_STAMP}.log'
 
-_PASSWORD = 'puppy123'
 _BOTS = [f'botswarm{i:02}' for i in range(1, 11)]
 
 # Matches setup_swarm_accounts.py's _ELEVATOR_COMBO -- shoppe/elevator.py's
@@ -424,7 +424,7 @@ async def run_swarm(host: str, port: int, num_actions: int, seed: int) -> list[B
         if not await b.connect(host, port):
             _log(f'  [{b.label}] could not connect -- aborting swarm setup')
             return bots
-        await b.say(f'connect {b.user} {_PASSWORD}')
+        await b.say(f'connect {b.user} {load_password(b.user)}')
         await b.drain_until(lambda x: x.is_main_prompt())
 
         # readied_weapon is session-only (player.py's _SESSION_ONLY) --
