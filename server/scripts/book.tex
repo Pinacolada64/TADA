@@ -1,0 +1,56 @@
+% Styling for build_book.py's PDF.
+\directlua{
+  luaotfload.add_fallback("symbols", {"latinmodern-math:mode=harf;", "Symbola:mode=harf;"})
+}
+\setmainfont{Latin Modern Roman}[RawFeature={fallback=symbols}]
+\setmonofont{Latin Modern Mono}[RawFeature={fallback=symbols}]
+
+\usepackage{needspace}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\definecolor{tadablue}{HTML}{22507A}
+\definecolor{codeback}{HTML}{F5F5F2}
+
+% Code: a little smaller, on a light background, wrapped if it must be.
+\usepackage{fvextra}
+\fvset{fontsize=\small,breaklines=true}
+\usepackage[most]{tcolorbox}
+\newtcolorbox{codebox}{breakable,enhanced,colback=codeback,colframe=codeback,
+  boxrule=0pt,arc=2pt,left=6pt,right=6pt,top=3pt,bottom=3pt,
+  before skip=8pt,after skip=10pt}
+\AtBeginDocument{%
+  \ifdefined\Highlighting
+    \DefineVerbatimEnvironment{Highlighting}{Verbatim}{commandchars=\\\{\},fontsize=\small,breaklines=true}%
+    \renewenvironment{Shaded}{\needspace{5\baselineskip}\begin{codebox}}{\end{codebox}}%
+  \fi
+  \renewenvironment{verbatim}{\VerbatimEnvironment\begin{codebox}\begin{Verbatim}[fontsize=\small,breaklines=true]}{\end{Verbatim}\end{codebox}}%
+}
+
+% One entry in the reference part.
+\newcommand{\refentry}[1]{\par\needspace{3\baselineskip}\addvspace{5pt}%
+  {\raggedright\hangindent=2em\hangafter=1\noindent\ttfamily\small\color{tadablue}#1\par}\nopagebreak}
+\newenvironment{refnote}{\parskip=0pt\begin{list}{}{\leftmargin=1.5em\topsep=0pt\partopsep=0pt\parsep=0pt\itemsep=0pt}\item\relax\small}{\end{list}}
+
+% Chapters, and what's at the top of each page.
+\addtokomafont{disposition}{\rmfamily}
+\addtokomafont{chapter}{\color{tadablue}}
+\addtokomafont{part}{\color{tadablue}}
+\addtokomafont{title}{\color{tadablue}}
+\addtokomafont{subtitle}{\mdseries\Large}
+\titlehead{\vspace*{1.8in}}
+\RedeclareSectionCommand[tocnumwidth=2.2em]{part}
+\RedeclareSectionCommand[tocnumwidth=2.2em]{chapter}
+\RedeclareSectionCommand[tocindent=2.2em]{section}
+\usepackage[automark,headsepline]{scrlayer-scrpage}
+\clearpairofpagestyles
+\ohead{\pagemark}
+\ihead{\headmark}
+\cfoot[\pagemark]{}
+\renewcommand*{\chapterpagestyle}{plain}
+% A heading never sits alone at the bottom of a page.
+\AddToHook{cmd/section/before}{\needspace{8\baselineskip}}
+\raggedbottom
+\emergencystretch=3em
+
+\usepackage{imakeidx}
+\makeindex[columns=2,intoc,title=Index]
