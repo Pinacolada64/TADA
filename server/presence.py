@@ -3,7 +3,7 @@
 Areas currently using this:
     'elevator' — elevator car (shoppe/elevator.py)
     'shoppe'   — merchant annex (shoppe/main.py)
-    'bar'      — Wall Bar & Grill (future)
+    'Bar'      — Wall Bar & Grill (bar/main.py)
     'Inn'      — the Inn, inside the Shoppe (shoppe/inn.py)
     "Healer's Den" — likewise (shoppe/healer.py)
 
@@ -99,6 +99,53 @@ async def prompt_in_area(ctx, prompt_text: str, answers, preamble_lines=None):
         if raw is None or raw.strip().lower() in answers:
             return raw
         if not await try_global_command(ctx, raw):
+            return raw
+
+
+# Commands for talking to the other players who are here
+_TALK_COMMANDS = {'say', 'pose', 'whisper'}
+
+
+def _is_talk(ctx, raw: str) -> bool:
+    """'say Hello', '"Hello', 'pose waves', ':waves', 'whisper...'. A bare
+    'say' isn't: with nothing to say, it's left to whoever is asking."""
+    processor = getattr(getattr(ctx, 'client', None), 'command_processor', None)
+    text = raw.strip()
+    if processor is None or not text:
+        return False
+    if text[0] in '":':
+        word, rest = text[0], text[1:]
+    else:
+        word, _, rest = text.partition(' ')
+    if not rest.strip():
+        return False
+    cmd, _ = processor.find_command(word)
+    return cmd is not None and cmd.name in _TALK_COMMANDS
+
+
+async def prompt_with_talk(ctx, *args, **kwargs):
+    """ctx.prompt(), but SAY, POSE and WHISPER work and the question is then
+    asked again. For menus that look only at the first letter typed, like
+    the bar's (where 'say hello' walked the player south), or that take
+    other words as an answer; prompt_in_area() allows every command."""
+    while True:
+        raw = await ctx.prompt(*args, **kwargs)
+        if raw is None or not _is_talk(ctx, raw):
+            return raw
+        await try_global_command(ctx, raw)
+
+
+async def prompt_with_commands(ctx, *args, own_words=(), **kwargs):
+    """ctx.prompt() for a menu that acts on the first letter typed: whole
+    words that are commands ('who', 'look', 'say hello') run as commands,
+    and the question is asked again. Single letters are the menu's, and so
+    are *own_words* (lowercase), such as 'quit' where it means leaving."""
+    while True:
+        raw = await ctx.prompt(*args, **kwargs)
+        text = (raw or '').strip()
+        first = text.split()[0].lower() if text else ''
+        is_command = len(text) > 1 and (len(first) > 1 or first in ('"', ':'))
+        if not is_command or first in own_words or not await try_global_command(ctx, raw):
             return raw
 
 
@@ -199,6 +246,43 @@ _NO_ARTICLE = {"jake's stable"}
 
 def _area_phrase(area: str) -> str:
     return area if area.lower() in _NO_ARTICLE else f'the {area}'
+
+
+# What LOOK shows in each area, keyed by lowercase area name. An area
+# that isn't listed here still works; LOOK just says where you are.
+_AREA_DESCRIPTIONS = {
+    'shoppe': 'Torchlight flickers across rows of stalls lining the walls. '
+              'The smell of old parchment and coin mingles in the cool '
+              'underground air.',
+    'inn': 'The Innkeeper stands ready to greet travellers. His stores of '
+           'food and drink are close at hand, and beyond them are rooms '
+           'with beds of straw.',
+    'bar': 'The Wall Bar & Grill is dim and smoky. Tables stand around the '
+           'room, each with somebody doing business behind it, and Mundo '
+           'the bouncer keeps an eye on everyone.',
+    "healer's den": 'The healer is hard at work, glancing up now and then '
+                    'to see who needs wounds tended.',
+}
+
+
+def current_area(client) -> str | None:
+    """The virtual area *client* is standing in, or None in an ordinary
+    map room. (virtual_location won't do: reading news or editing text
+    sets that as well.)"""
+    area = getattr(client, 'presence_area', None)
+    return area if isinstance(area, str) and area else None
+
+
+def describe_area(ctx, area: str) -> list[str]:
+    """What the player sees in *area* -- LOOK's answer there, instead of
+    the map room the area's entrance is in."""
+    title = area[0].upper() + area[1:]
+    text = _AREA_DESCRIPTIONS.get(area.lower(), f'You are in {_area_phrase(area)}.')
+    lines = [title, '', text]
+    others = others_present(ctx, area)
+    if others:
+        lines += ['', f'Also here: {", ".join(others)}']
+    return lines
 
 
 async def enter_area(ctx, area: str) -> None:

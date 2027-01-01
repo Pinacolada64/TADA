@@ -1030,9 +1030,16 @@ No SPUR-source mechanic exists for wager/stakes (gold only changes hands via win
   (27 + level for Ogres). v3.0's room entrance (`rc=7`) isn't ported.
 - ✅ **Company in the Inn and Healer's Den** (`presence.py`'s `visit_area()` /
   `prompt_in_area()`) — players there see each other arrive and leave, get
-  an "Also here:" line, and can talk with `SAY` at any prompt; both places
-  now keep you until you choose to leave. Not in SPUR, which had one
+  an "Also here:" line, and can talk with `SAY` at any prompt; `LOOK` shows
+  the place and who's in it (in the Shoppe too), not the map room outside;
+  `GET` and `DROP` are refused, since the floor is the map room's;
+  both places now keep you until you choose to leave. Not in SPUR, which had one
   player on at a time.
+- ✅ **Talking in the Wall Bar & Grill** (`presence.py`'s
+  `prompt_with_talk()`) — `SAY`, `POSE` and `WHISPER` work at each NPC's table,
+  and every ordinary command at the bar's own prompt
+  (`prompt_with_commands()`), if typed as a whole word: the bar's menus act
+  on single letters.
 - ✅ **Private Locker** (`shoppe/locker.py`) — personal item storage, reached
   by typing `LOCKER` at the Shoppe prompt (a free-text command, like
   SPUR.MISC6.S's `if i$="LOCKER" goto locker`, not one of the Shoppe's

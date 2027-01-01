@@ -41,7 +41,8 @@ class LookCommand(Command):
         examples = [
             ('look',       "LOOK re-describes wherever you currently are -- the same "
                             "room description you saw on arrival, useful after other "
-                            "messages have scrolled it out of view."),
+                            "messages have scrolled it out of view. It works in "
+                            "places like the Shoppe and the Inn, too."),
             ('look sword', "Naming a target gives a plain description of that object, "
                             "creature, or player instead of the room -- for anything "
                             "riskier (checking for a curse before picking it up), use "
@@ -52,10 +53,16 @@ class LookCommand(Command):
     )
 
     async def execute(self, ctx: GameContext, *args) -> CommandResult:
+        from presence import current_area, describe_area
         positional, _ = self.parse_args(*args)
+        # The Inn, the Shoppe...: client.room is still the map room outside.
+        area = current_area(ctx.client)
 
         if not positional:
-            await ctx.server._show_room(ctx)
+            if area:
+                await ctx.send(describe_area(ctx, area))
+            else:
+                await ctx.server._show_room(ctx)
             await ctx.send_room(
                 f'{ctx.player.name} looks around.',
                 exclude_self=True,
@@ -80,7 +87,7 @@ class LookCommand(Command):
 
         # In the dark, only what they're carrying (light.py).
         from light import too_dark
-        if too_dark(ctx):
+        if not area and too_dark(ctx):
             inv = getattr(ctx.player, 'inventory', None)
             for entry in inv.entries() if inv is not None else []:
                 iname = (getattr(entry.item, 'name', '') or '').strip()
@@ -90,34 +97,37 @@ class LookCommand(Command):
             await ctx.send("It's too dark to see that.")
             return CommandResult.ok()
 
-        # A monster mid-fight in this room (checked first so a live
-        # CombatSession's own per-fight copy -- e.g. after damage/flag
-        # changes -- wins over the static room.monster template below).
-        active_combats = getattr(ctx.server, 'active_combats', {}) or {}
-        session = active_combats.get(getattr(ctx.client, 'room', None))
-        if session is not None and not session._done.is_set():
-            mname = (session.monster.get('name') or '').lower()
-            if mname and target in mname:
-                await self._describe_monster(ctx, session.monster)
-                return CommandResult.ok()
+        # Monsters, things on the ground and scenery are all out in the map
+        # room, so they can't be seen from inside an area.
+        if not area:
+            # A monster mid-fight in this room (checked first so a live
+            # CombatSession's own per-fight copy -- e.g. after damage/flag
+            # changes -- wins over the static room.monster template below).
+            active_combats = getattr(ctx.server, 'active_combats', {}) or {}
+            session = active_combats.get(getattr(ctx.client, 'room', None))
+            if session is not None and not session._done.is_set():
+                mname = (session.monster.get('name') or '').lower()
+                if mname and target in mname:
+                    await self._describe_monster(ctx, session.monster)
+                    return CommandResult.ok()
 
-        # The room's own monster -- shown by the "There is X here" line
-        # (simple_server.py's _describe_room_parts()) as soon as the room
-        # is entered, well before anyone ATTACKs it and starts a
-        # CombatSession above. Ryan's request: LOOK should work on a
-        # monster any time it's in the room, not just mid-fight -- a
-        # killed-by-this-player monster still resolves here (room.monster
-        # isn't cleared per-player, dead_monsters is the actual gate) and
-        # _describe_monster() below reports it as dead rather than using
-        # the alive-flavored description. Only skipped when the monster
-        # has actually left the room (charmed and recruited into the
-        # party -- see _room_monster()'s charmed_monsters check).
-        monster = self._room_monster(ctx)
-        if monster is not None:
-            mname = (monster.get('name') or '').lower()
-            if mname and target in mname:
-                await self._describe_monster(ctx, monster)
-                return CommandResult.ok()
+            # The room's own monster -- shown by the "There is X here" line
+            # (simple_server.py's _describe_room_parts()) as soon as the room
+            # is entered, well before anyone ATTACKs it and starts a
+            # CombatSession above. Ryan's request: LOOK should work on a
+            # monster any time it's in the room, not just mid-fight -- a
+            # killed-by-this-player monster still resolves here (room.monster
+            # isn't cleared per-player, dead_monsters is the actual gate) and
+            # _describe_monster() below reports it as dead rather than using
+            # the alive-flavored description. Only skipped when the monster
+            # has actually left the room (charmed and recruited into the
+            # party -- see _room_monster()'s charmed_monsters check).
+            monster = self._room_monster(ctx)
+            if monster is not None:
+                mname = (monster.get('name') or '').lower()
+                if mname and target in mname:
+                    await self._describe_monster(ctx, monster)
+                    return CommandResult.ok()
 
         # Another player sharing the room -- mirrors EXAMINE's own player
         # lookup (commands/examine.py's _examine_player/_room_players) so
@@ -140,19 +150,20 @@ class LookCommand(Command):
                     await self._describe_item(ctx, iname, item)
                     return CommandResult.ok()
 
-        # Search items on the ground too.
-        from commands.get import _room_available_items
-        for name, entry, _remove_fn in _room_available_items(ctx):
-            if target in name.lower():
-                await self._describe_item(ctx, name, entry.item)
-                return CommandResult.ok()
+        if not area:
+            # Search items on the ground too.
+            from commands.get import _room_available_items
+            for name, entry, _remove_fn in _room_available_items(ctx):
+                if target in name.lower():
+                    await self._describe_item(ctx, name, entry.item)
+                    return CommandResult.ok()
 
-        # Something in the room's own description that can change (scenery/).
-        from scenery import look_text
-        text = look_text(ctx, target)
-        if text is not None:
-            await ctx.send(text)
-            return CommandResult.ok()
+            # Something in the room's own description that can change (scenery/).
+            from scenery import look_text
+            text = look_text(ctx, target)
+            if text is not None:
+                await ctx.send(text)
+                return CommandResult.ok()
 
         await ctx.send(f"You don't see any '{target}' here.")
         return CommandResult.ok()

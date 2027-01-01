@@ -22,7 +22,7 @@ from base_classes import PlayerMoneyTypes, PlayerStat, PronounType
 from debug_tools import debug_toggle_once_per_day
 from flags import PlayerFlags
 from network_context import GameContext
-from presence import broadcast_area
+from presence import broadcast_area, prompt_with_talk
 from survival import restore_drink, restore_food
 from tada_utilities import get_pronoun
 
@@ -134,7 +134,7 @@ async def main(ctx: GameContext, bar=None) -> None:
 
     while True:
         await ctx.send('')
-        raw = await ctx.prompt(f'"{_NPC}: What\'ll ya have, {z}?"')
+        raw = await prompt_with_talk(ctx, f'"{_NPC}: What\'ll ya have, {z}?"')
         if raw is None:
             break
 
@@ -167,7 +167,7 @@ async def main(ctx: GameContext, bar=None) -> None:
 
                 selection = None
                 while True:
-                    raw_sel = await ctx.prompt(
+                    raw_sel = await prompt_with_talk(ctx,
                         '#',
                         preamble_lines=[f'Choose (1-{len(patrons)})'])
                     if raw_sel is None:

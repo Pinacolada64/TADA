@@ -29,7 +29,7 @@ from bar.allies import pick_ally
 from base_classes import PlayerMoneyTypes
 from flags import PlayerFlags
 from network_context import GameContext
-from presence import broadcast_area
+from presence import broadcast_area, prompt_with_talk
 
 log = logging.getLogger(__name__)
 
@@ -189,7 +189,7 @@ async def _buy_servant(ctx: GameContext, master_list: List[Ally]) -> None:
                   '']
         await ctx.send(lines)
 
-        raw = await ctx.prompt(
+        raw = await prompt_with_talk(ctx,
             'Choice',
             preamble_lines=[f'{_NPC}: {_AP}Buy vich vun? (1-{len(available)}, ? to list){_AP}'])
         if raw is None or raw.strip() == '':
@@ -217,7 +217,7 @@ async def _buy_servant(ctx: GameContext, master_list: List[Ally]) -> None:
             continue
 
         elite_line = f'(An Elite ally!)\n' if _is_elite(chosen) else ''
-        raw2 = await ctx.prompt(
+        raw2 = await prompt_with_talk(ctx,
             'Y/N',
             preamble_lines=[
                 f'{elite_line}{_NPC}: {_AP}Vell, {chosen.name} iz a vine specimen — '
@@ -300,7 +300,7 @@ async def _sell_servant(ctx: GameContext, master_list: List[Ally]) -> None:
     await ctx.send(f'{chosen.name} looks shocked. {_AP}Sir! You wound me!{_AP}')
 
     # Olaf makes his offer and asks for confirmation (SPUR.BAR.S)
-    raw2 = await ctx.prompt(
+    raw2 = await prompt_with_talk(ctx,
         'Y/N',
         preamble_lines=[
             f'{_NPC}: {_AP}He dun{_AP}t look teu gud, but I gus I cun give yu {offer}s. '
@@ -389,7 +389,7 @@ async def _maintain_servant(ctx: GameContext, master_list: List[Ally]) -> None:
     cost   = _restore_cost(chosen)
     silver = player.get_silver(PlayerMoneyTypes.IN_HAND)
 
-    raw2 = await ctx.prompt(
+    raw2 = await prompt_with_talk(ctx,
         'Y/N',
         preamble_lines=[f'{_NPC}: {_AP}Dat vill be {cost}s. Yu hav {silver}s. Hokay?{_AP} (Y/N)'])
     if not raw2 or raw2.strip().upper() != 'Y':
@@ -440,7 +440,7 @@ async def main(ctx: GameContext, bar=None) -> None:
 
     while True:
         await ctx.send('')
-        raw = await ctx.prompt(f'{_NPC}: {_AP}Vot kin I du ver ya?{_AP}')
+        raw = await prompt_with_talk(ctx, f'{_NPC}: {_AP}Vot kin I du ver ya?{_AP}')
         if raw is None:
             break
 

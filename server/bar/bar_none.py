@@ -28,7 +28,7 @@ from base_classes import PlayerMoneyTypes
 from flags import PlayerFlags
 from items import Rations
 from network_context import GameContext
-from presence import broadcast_area
+from presence import broadcast_area, prompt_with_talk
 from tada_utilities import get_pronoun, PronounType, get_article_and_quantity, tip
 
 log = logging.getLogger(__name__)
@@ -91,7 +91,7 @@ async def _mae_session(ctx: GameContext, mae: Bartender) -> None:
     await broadcast_area(ctx, 'bar', f'{player.name} pulls up a stool at {mae.name}{_AP}s bar.')
 
     while True:
-        raw = await ctx.prompt(
+        raw = await prompt_with_talk(ctx,
             'Choice',
             preamble_lines=[f"1-{len(displayed_items)}, [L]ist, [X]pert"])
         if raw is None:
@@ -228,7 +228,7 @@ async def _guss_talk(ctx: GameContext) -> None:
     await ctx.send(f'Guss says, "So, what{_AP}s on yer mind, {player.name}?"')
 
     while True:
-        raw = await ctx.prompt('->')
+        raw = await prompt_with_talk(ctx, '->')
         if raw is None:
             break
 
@@ -272,7 +272,7 @@ async def _guss_flip(ctx: GameContext) -> None:
             await ctx.send('Guss says, "Yer too rich for me!"')
             return
 
-        raw = await ctx.prompt(
+        raw = await prompt_with_talk(ctx,
             'Bet',
             preamble_lines=[f'"How much ya wanna bet?" ({player.return_key} to leave)'])
         if raw is None or not raw.strip() or raw.strip().upper() == 'Q':
@@ -295,7 +295,7 @@ async def _guss_flip(ctx: GameContext) -> None:
 
         # Call the toss
         while True:
-            raw2 = await ctx.prompt(
+            raw2 = await prompt_with_talk(ctx,
                 'H/T',
                 preamble_lines=["Call it! [H]eads or [T]ails?"])
             if raw2 is None:
@@ -387,7 +387,7 @@ async def _guss_blackjack(ctx: GameContext) -> None:
             await ctx.send('Guss says, "Yer too rich for me!"')
             return
 
-        raw = await ctx.prompt(
+        raw = await prompt_with_talk(ctx,
             'Bet',
             preamble_lines=[f'"How much ya wanna bet?" ({player.return_key} or [Q] Leave)'])
         if raw is None or raw.strip().upper() in ('', 'Q'):
@@ -450,7 +450,7 @@ async def _guss_blackjack(ctx: GameContext) -> None:
                 f'Guss shows: {_fmt_hand(g_hand, hide_hole=True)}',
             ])
 
-            raw2 = await ctx.prompt(
+            raw2 = await prompt_with_talk(ctx,
                 'Choice',
                 preamble_lines=['[H]it, [D]ouble, [S]tand'])
             if raw2 is None:
@@ -563,7 +563,7 @@ async def _guss_session(ctx: GameContext) -> None:
         if not player.query_flag(PlayerFlags.EXPERT_MODE):
             await ctx.send('[T]alk, [F]lip coins, [B]lackjack, [L]eave')
 
-        raw = await ctx.prompt('Guss')
+        raw = await prompt_with_talk(ctx, 'Guss')
         if raw is None:
             await ctx.send('Guss says, "Later... dude!"')
             break

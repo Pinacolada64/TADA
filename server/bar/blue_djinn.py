@@ -21,7 +21,7 @@ import random
 from base_classes import PlayerMoneyTypes
 from flags import PlayerFlags
 from network_context import GameContext
-from presence import broadcast_area
+from presence import broadcast_area, prompt_with_talk
 
 log = logging.getLogger(__name__)
 
@@ -182,7 +182,7 @@ async def _hire(ctx: GameContext) -> None:
     await ctx.send(f'{_NPC}: {_AP}Who do you wish me to mess up?{_AP}')
 
     while True:
-        raw = await ctx.prompt(
+        raw = await prompt_with_talk(ctx,
             'Name',
             preamble_lines=[f'Player name (? to list, {player.return_key} to cancel)'])
         if not raw or not raw.strip():
@@ -229,7 +229,7 @@ async def _hire(ctx: GameContext) -> None:
                 lines.append(f'  {i:>3}.{star} {n}')
             lines.append('')
             await ctx.send(lines)
-            raw2 = await ctx.prompt(
+            raw2 = await prompt_with_talk(ctx,
                 'Choice',
                 preamble_lines=[f'Choose (1–{len(names)}, {player.return_key} to cancel)'])
             if not raw2 or not raw2.strip():
@@ -259,7 +259,7 @@ async def _hire(ctx: GameContext) -> None:
         await ctx.send(
             f'{_NPC}: {_AP}You want me to beat up {target_name}?{_AP}'
         )
-        raw3 = await ctx.prompt('Y/N')
+        raw3 = await prompt_with_talk(ctx, 'Y/N')
         if not raw3 or raw3.strip().upper() != 'Y':
             await ctx.send(f'{_NPC}: {_AP}Well, make up your mind!{_AP}')
             return
@@ -268,7 +268,7 @@ async def _hire(ctx: GameContext) -> None:
             f'{_NPC}: {_AP}For a level {target_level} opponent, '
             f'the price is {price:,}s. Ok?{_AP}'
         )
-        raw4 = await ctx.prompt('Y/N')
+        raw4 = await prompt_with_talk(ctx, 'Y/N')
         if not raw4 or raw4.strip().upper() != 'Y':
             await ctx.send(f'{_NPC} snickers.')
             return
@@ -281,7 +281,7 @@ async def _hire(ctx: GameContext) -> None:
             return
 
         # Anonymous option (SPUR.BAR.S: "Do you wish to remain unknown?")
-        raw5 = await ctx.prompt(
+        raw5 = await prompt_with_talk(ctx,
             'Y/N',
             preamble_lines=['Do you wish to remain unknown? (Y/N)'])
         if raw5 and raw5.strip().upper() == 'Y':
@@ -351,7 +351,7 @@ async def main(ctx: GameContext, bar=None) -> None:
 
     while True:
         await ctx.send('')
-        raw = await ctx.prompt(f'{_NPC}')
+        raw = await prompt_with_talk(ctx, f'{_NPC}')
         if raw is None:
             break
 

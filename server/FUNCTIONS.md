@@ -467,7 +467,11 @@ Sets `client.virtual_location` so `_describe_room` can skip in-area players.
 | `leave_area(ctx, area)`               | async — clears `client.virtual_location`, notifies remaining occupants            |
 | `broadcast_open_room(ctx, message)`   | *(new, undocumented)* async — sends to players in the same physical room who are NOT in any virtual sub-area (e.g. "X steps up to the elevator") |
 | `visit_area(ctx, area)`               | `async with` block — `enter_area` + "Also here:" + `leave_area`, and tells the enclosing place too (Inn, Healer's Den) |
+| `current_area(client)`                | The virtual area a client is standing in, or None in a map room                   |
+| `describe_area(ctx, area)`            | LOOK's lines for an area: name, description, "Also here:"                          |
 | `prompt_in_area(ctx, prompt_text, answers, preamble_lines)` | async — `ctx.prompt()` that also runs ordinary commands (SAY, WHO...), then asks again |
+| `prompt_with_commands(ctx, ..., own_words)` | async — same for menus that act on single letters: whole words that are commands run (the bar) |
+| `prompt_with_talk(ctx, ...)`          | async — `ctx.prompt()` that runs only SAY, POSE and WHISPER, then asks again (the bar) |
 
 Usage pattern: call `enter_area` before the interaction loop, `leave_area` in a `finally` block.
 
