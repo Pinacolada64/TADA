@@ -28,7 +28,7 @@ from types import SimpleNamespace
 
 from base_classes import PlayerClass
 from commands.base_command import Command, CommandResult, Mode
-from commands.help import Help, HelpCategory
+from commands.help import Help, HelpCategory, HelpSection
 from flags import PlayerFlags
 from network_context import GameContext
 from formatting import COLOR_NAME_TO_TOKEN
@@ -521,7 +521,6 @@ class MapCommand(Command):
             ('map', 'Show nearby rooms.'),
             ('map grid', 'Show nearby rooms as a colored grid of boxes.'),
             ('map #grid', 'Same as |command|map grid|reset|.'),
-            ('map #overview [<level>]', 'Debug Mode: full-level birds-eye grid.'),
             ('map #visited [<level>]', "Birds-eye grid of rooms you've actually been to."),
         ],
         notes = [
@@ -534,8 +533,8 @@ class MapCommand(Command):
             'Box-drawing glyphs adapt to your client: double-line for '
             'ANSI, single-line for a real Commodore/PETSCII client.',
             '|command|map #visited [<level>]|reset| (any character, not gated by class/'
-            'level like the rest of this command) draws the same '
-            'compressed birds-eye grid as |command|map #overview|reset|, but only for '
+            'level like the rest of this command) draws a '
+            'compressed birds-eye grid of a whole level, but only the '
             'rooms you have personally set foot in on the given level '
             '(your own level if omitted) -- never spoils unexplored '
             'territory. An exit toward a room you have not yet visited '
@@ -543,6 +542,13 @@ class MapCommand(Command):
             'never a double-headed one, since an unvisited room cannot '
             'tell you whether it leads back.',
         ],
+        sections = [HelpSection(
+            title = 'Staff only',
+            flags = (PlayerFlags.ADMIN, PlayerFlags.DUNGEON_MASTER),
+            usage = [
+                ('map #overview [<level>]', 'Birds-eye grid of a full level (needs Debug Mode).'),
+            ],
+        )],
         admin_notes = [
             "Admins/DMs additionally see each nearby room's number -- "
             'ordinary players just get the direction path and name.',

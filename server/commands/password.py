@@ -3,7 +3,7 @@ import json
 import logging
 
 from commands.base_command import Command, CommandResult, Mode
-from commands.help import Help, HelpCategory
+from commands.help import Help, HelpCategory, HelpSection
 from flags import PlayerFlags
 from net_common import (hash_password, petscii_unsafe_password_chars, user_dir,
                          verify_password)
@@ -24,15 +24,20 @@ class PasswordCommand(Command):
             "Prompts for your current password, then a new one (entered "
             "twice to confirm). This is your login password, not your "
             "character name -- it's kept separate for a planned link to a "
-            "CommodoreServer.com account. Admins can reset another "
-            "account's password with |command|password <username>|reset|, without "
-            "needing to know that account's current password."
+            "CommodoreServer.com account."
         ),
         category = HelpCategory.AUTHENTICATION,
         usage    = [
             ('password', 'Change your own login password.'),
-            ('password <username>', "Admin: reset another account's password."),
         ],
+        sections = [HelpSection(
+            title = 'Admin only',
+            flags = (PlayerFlags.ADMIN,),
+            usage = [
+                ('password <username>', "Reset another account's password, without "
+                                        "needing to know its current one."),
+            ],
+        )],
     )
 
     async def execute(self, ctx, *args) -> CommandResult:

@@ -1,12 +1,20 @@
 #!/usr/bin/env python3
-"""tools/gen_help_pdf.py — Render every in-game help entry to a PDF manual.
+"""tools/gen_help_pdf.py — Render the in-game help to two PDF manuals.
 
 Writes two documents:
-  TADA_Help_Reference.pdf    every command and concept topic, as 'help'
-                             shows it to a player
-  TADA_Editor_Reference.pdf  the line editor's own '.h' help: every dot
-                             command, the '.h colors' topic, and the
-                             admin-only file commands (text_editor.py)
+  TADA_Player_Manual.pdf     every command a regular player can use and
+                             every concept topic, as 'help' shows them to
+                             a player, plus the line editor's '.h' help
+  TADA_Staff_Manual.pdf      the Administrative commands (server control,
+                             editplayer, editmonsters, ...), the staff-only
+                             parts of shared commands (e.g. 'news #post'),
+                             and the line editor's admin-only commands
+
+Which manual something lands in comes from its Help object, so a new
+command sorts itself: HelpCategory.ADMINISTRATIVE goes in the staff
+manual, anything else in the player manual. For a command both can use,
+put the staff-only switches in a HelpSection (or admin_notes), never in
+usage/description -- those go in the player manual.
 
 Walks the live command registry (CommandProcessor.discover()) and the
 standalone concept topics (commands/help._TOPICS), formats each one with
@@ -30,18 +38,19 @@ any of them would leave the PDF showing raw [[...]] / %% escapes instead
 of the literal text a player actually sees.
 
 Usage:
-    .venv/bin/python3 tools/gen_help_pdf.py [help.pdf] [--editor-output editor.pdf]
+    .venv/bin/python3 tools/gen_help_pdf.py [--player-output player.pdf] [--staff-output staff.pdf]
 
 Both default to the server/ directory. The editor's help lives in
 text_editor.py (each DotCommand's help_text, rendered through
 _format_help_text() exactly as '.h <letter>' does), not in commands/help.py,
-so it gets its own document rather than a category in the main one.
+so collect_editor_entries() gathers it separately.
 
 Re-run this whenever help text changes; there's no cached/derived state to
 go stale otherwise.
 """
 import argparse
 import sys
+from dataclasses import replace
 from types import SimpleNamespace
 from collections import defaultdict
 from pathlib import Path
@@ -57,7 +66,7 @@ from reportlab.lib.enums import TA_CENTER
 from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, PageBreak
 
 from commands.command_processor import CommandProcessor
-from commands.help import _TOPICS, _TOPIC_PRIMARY_NAME, format_help
+from commands.help import HelpCategory, _TOPICS, _TOPIC_PRIMARY_NAME, format_help
 from formatting import highlight_brackets, plain_encode, PlainCodec
 
 _PLAIN_CODEC = PlainCodec()
@@ -77,41 +86,80 @@ def strip_tokens(line: str) -> str:
     return line
 
 
-def collect_entries():
-    """Return a list of {kind, name, aliases, category, lines} dicts, one
-    per distinct command / concept topic."""
+def _commands():
+    """Yield (name, aliases, help_obj) once per distinct live command."""
     cp = CommandProcessor()
     cp.discover()
-    entries = []
-
     seen_ids = set()
     for name, cmd in sorted(cp.get_all_commands().items()):
         help_obj = getattr(cmd, "help", None)
         if help_obj is None or id(help_obj) in seen_ids:
             continue
         seen_ids.add(id(help_obj))
-        aliases = [a for a in getattr(cmd, "aliases", []) if a != name]
-        lines = [strip_tokens(l) for l in (format_help(help_obj, command_name=name, aliases=aliases) or [])]
-        cat = getattr(help_obj, "category", None)
-        entries.append({"kind": "command", "name": name, "aliases": aliases,
-                         "category": cat.value if cat else "General", "lines": lines})
+        yield name, [a for a in getattr(cmd, "aliases", []) if a and a != name], help_obj
 
+
+def _topics():
+    """Yield (name, aliases, help_obj) once per distinct concept topic."""
     seen_ids = set()
     for name, help_obj in sorted(_TOPICS.items()):
         if id(help_obj) in seen_ids:
             continue
         seen_ids.add(id(help_obj))
         primary = _TOPIC_PRIMARY_NAME.get(id(help_obj), name)
-        other_aliases = [n for n, h in _TOPICS.items() if id(h) == id(help_obj) and n != primary]
-        lines = [strip_tokens(l) for l in (format_help(help_obj, command_name=primary, aliases=other_aliases) or [])]
-        cat = getattr(help_obj, "category", None)
-        entries.append({"kind": "topic", "name": primary, "aliases": other_aliases,
-                         "category": cat.value if cat else "Concept", "lines": lines})
+        yield primary, [n for n, h in _TOPICS.items() if h is help_obj and n != primary], help_obj
 
+
+def _entry(kind, name, aliases, help_obj, category=None, is_privileged=False):
+    """Render one Help object into the dict build_pdf() lays out."""
+    lines = format_help(help_obj, command_name=name, aliases=aliases,
+                        is_privileged=is_privileged) or []
+    return {"kind": kind, "name": name, "aliases": aliases,
+            "category": category or help_obj.category.value,
+            "lines": [strip_tokens(l) for l in lines]}
+
+
+def collect_player_entries():
+    """Everything a regular player can use, rendered as a player sees it
+    (no admin notes, no flag-gated sections)."""
+    entries = [_entry("command", name, aliases, h) for name, aliases, h in _commands()
+               if h.category != HelpCategory.ADMINISTRATIVE]
+    entries += [_entry("topic", name, aliases, h) for name, aliases, h in _topics()]
     return entries
 
 
-EDITOR_CATEGORY_ORDER = ["Commands", "Topics", "Admin-only commands"]
+STAFF_EXTRAS = "Staff extras on player commands"
+
+
+def _staff_only(help_obj):
+    """A copy of *help_obj* with the player-facing parts blanked out, so
+    only its summary, flag-gated sections, and admin notes/examples render."""
+    return replace(help_obj, description="", usage=[], examples=[], notes=[],
+                   petscii_notes=[], see_also=[])
+
+
+def collect_staff_entries():
+    """Administrative commands in full, then just the staff-only parts of
+    the commands players also use."""
+    entries = []
+    for name, aliases, h in _commands():
+        if h.category == HelpCategory.ADMINISTRATIVE:
+            entries.append(_entry("command", name, aliases, h, is_privileged=True))
+        elif h.sections or h.admin_notes or h.admin_examples:
+            entries.append(_entry("command", name, aliases, _staff_only(h),
+                                  category=STAFF_EXTRAS, is_privileged=True))
+    # Most topics' admin_notes are notes on the source code, not something
+    # staff can type. Only a topic with admin_examples shows staff syntax.
+    for name, aliases, h in _topics():
+        if h.admin_examples:
+            entries.append(_entry("topic", name, aliases, _staff_only(h),
+                                  category=STAFF_EXTRAS, is_privileged=True))
+    return entries
+
+
+EDITOR_COMMANDS = "Line editor"
+EDITOR_TOPICS = "Line editor topics"
+EDITOR_ADMIN = "Line editor: admin-only commands"
 
 # Width the editor's examples tables (_format_examples_table()) are laid out
 # at -- the same 78 columns a full-width terminal player gets.
@@ -119,7 +167,8 @@ EDITOR_WIDTH = 78
 
 
 def collect_editor_entries():
-    """Return entries for the line editor's '.h' help, read from a real
+    """Return (player entries, staff entries, intro lines) for the line
+    editor's '.h' help, read from a real
     text_editor.Editor -- its dot_command_table and privileged_commands are
     built per session, so a minimal stand-in context is enough (Editor()
     only reads ctx.player.client_settings.screen_columns)."""
@@ -135,29 +184,30 @@ def collect_editor_entries():
         return {"kind": "dot", "name": name, "title": title, "aliases": [],
                 "category": category, "lines": lines, "has_header": False}
 
-    entries = [entry(f".{c.command_key}", c.command_text, "Commands", c.help_text)
-               for c in editor.dot_command_table]
-    entries.append(entry(".h colors", "Colors", "Topics", text_editor._COLOR_TOPIC_TEXT))
-    entries += [entry(f".{c.command_key}", c.command_text, "Admin-only commands", c.help_text)
-                for c in editor.privileged_commands]
+    player = [entry(f".{c.command_key}", c.command_text, EDITOR_COMMANDS, c.help_text)
+              for c in editor.dot_command_table]
+    player.append(entry(".h colors", "Colors", EDITOR_TOPICS, text_editor._COLOR_TOPIC_TEXT))
+    staff = [entry(f".{c.command_key}", c.command_text, EDITOR_ADMIN, c.help_text)
+             for c in editor.privileged_commands]
     intro = [strip_tokens(l) for l in text_editor.EDITOR_INTRO_LINES]
     intro.append(strip_tokens(text_editor.EDITOR_HELP_HINT))
-    return entries, intro
+    return player, staff, intro
 
 
 CATEGORY_ORDER = [
     "General", "Movement", "Combat", "Communication", "Interaction",
     "Administrative", "Authentication", "Miscellaneous", "Concept",
+    EDITOR_COMMANDS, EDITOR_TOPICS, STAFF_EXTRAS, EDITOR_ADMIN,
 ]
 
 
-def build_pdf(entries, out_path: Path, *, doc_title="TADA Command & Concept Help Reference",
-              subtitle="Command &amp; Concept Help Reference", count_line=None,
-              category_order=CATEGORY_ORDER, intro=None, sort_entries=True):
+def build_pdf(entries, out_path: Path, *, subtitle, count_line, intro=None, category_intros=None):
     """Lay *entries* out as a PDF: title page, contents, then one section
     per category. Shared by both documents -- an entry's "kind" picks its
     label line, and "has_header" (format_help() output, default True) says
-    whether its first lines are a name/category header to skip."""
+    whether its first lines are a name/category header to skip. *intro* is
+    printed on the title page, and *category_intros* maps a category to
+    lines printed under its heading."""
     styles = getSampleStyleSheet()
     title_style = ParagraphStyle("TitlePage", parent=styles["Title"], fontSize=28, spaceAfter=12)
     subtitle_style = ParagraphStyle("Subtitle", parent=styles["Normal"], fontSize=13,
@@ -177,10 +227,10 @@ def build_pdf(entries, out_path: Path, *, doc_title="TADA Command & Concept Help
     by_cat = defaultdict(list)
     for e in entries:
         by_cat[e["category"]].append(e)
-    if sort_entries:
-        for cat in by_cat:
+    for cat in by_cat:
+        if cat != EDITOR_COMMANDS and cat != EDITOR_ADMIN:   # keep '.h''s own order
             by_cat[cat].sort(key=lambda e: e["name"])
-    ordered_cats = [c for c in category_order if c in by_cat]
+    ordered_cats = [c for c in CATEGORY_ORDER if c in by_cat]
     ordered_cats += [c for c in by_cat if c not in ordered_cats]
 
     story = []
@@ -188,9 +238,6 @@ def build_pdf(entries, out_path: Path, *, doc_title="TADA Command & Concept Help
     story.append(Paragraph("TADA", title_style))
     story.append(Paragraph(subtitle, subtitle_style))
     story.append(Spacer(1, 0.3 * inch))
-    if count_line is None:
-        count_line = (f"{sum(1 for e in entries if e['kind']=='command')} commands &nbsp;&bull;&nbsp; "
-                      f"{sum(1 for e in entries if e['kind']=='topic')} concept topics")
     story.append(Paragraph(count_line, subtitle_style))
     if intro:
         story.append(Spacer(1, 0.5 * inch))
@@ -207,6 +254,9 @@ def build_pdf(entries, out_path: Path, *, doc_title="TADA Command & Concept Help
 
     for cat_i, cat in enumerate(ordered_cats):
         story.append(Paragraph(escape(cat), cat_heading_style))
+        for line in (category_intros or {}).get(cat, []):
+            story.append(Paragraph(escape(line), styles["Normal"]))
+            story.append(Spacer(1, 8))
         for e in by_cat[cat]:
             header = escape(e["name"])
             if e.get("title"):
@@ -216,7 +266,7 @@ def build_pdf(entries, out_path: Path, *, doc_title="TADA Command & Concept Help
             story.append(Paragraph(header, entry_name_style))
             kind_label = {"command": "Command", "topic": "Concept topic",
                           "dot": "Editor command"}.get(e["kind"], "Entry")
-            if e["kind"] == "dot" and cat == "Topics":
+            if e["kind"] == "dot" and cat == EDITOR_TOPICS:
                 kind_label = "Editor topic"
             story.append(Paragraph(f"{kind_label} &mdash; {escape(cat)}", entry_meta_style))
 
@@ -263,36 +313,51 @@ def build_pdf(entries, out_path: Path, *, doc_title="TADA Command & Concept Help
         str(out_path), pagesize=LETTER,
         leftMargin=0.85 * inch, rightMargin=0.85 * inch,
         topMargin=0.75 * inch, bottomMargin=0.75 * inch,
-        title=doc_title,
+        title=f"TADA {subtitle}",
     )
     doc.build(story, onFirstPage=add_page_number, onLaterPages=add_page_number)
 
 
 def main():
     server_dir = Path(__file__).parent.parent
-    parser = argparse.ArgumentParser(description="Export in-game help to PDF.")
-    parser.add_argument("output", nargs="?", default=server_dir / "TADA_Help_Reference.pdf",
-                        type=Path, help="command & concept reference (default: %(default)s)")
-    parser.add_argument("--editor-output", default=server_dir / "TADA_Editor_Reference.pdf",
-                        type=Path, help="line editor reference (default: %(default)s)")
+    parser = argparse.ArgumentParser(description="Export in-game help to two PDF manuals.")
+    parser.add_argument("--player-output", default=server_dir / "TADA_Player_Manual.pdf",
+                        type=Path, help="player manual (default: %(default)s)")
+    parser.add_argument("--staff-output", default=server_dir / "TADA_Staff_Manual.pdf",
+                        type=Path, help="staff manual (default: %(default)s)")
     args = parser.parse_args()
 
-    entries = collect_entries()
-    build_pdf(entries, args.output)
-    n_cmd = sum(1 for e in entries if e["kind"] == "command")
-    n_topic = sum(1 for e in entries if e["kind"] == "topic")
-    print(f"Wrote {args.output} ({n_cmd} commands, {n_topic} concept topics)")
+    player, staff = collect_player_entries(), collect_staff_entries()
+    editor_player, editor_staff, editor_intro = collect_editor_entries()
 
-    editor_entries, intro = collect_editor_entries()
-    n_dot = sum(1 for e in editor_entries if e["category"] == "Commands")
-    n_priv = sum(1 for e in editor_entries if e["category"] == "Admin-only commands")
-    build_pdf(editor_entries, args.editor_output,
-              doc_title="TADA Line Editor Reference",
-              subtitle="Line Editor Reference",
-              count_line=f"{n_dot} dot commands &nbsp;&bull;&nbsp; {n_priv} admin-only commands",
-              category_order=EDITOR_CATEGORY_ORDER, intro=intro,
-              sort_entries=False)   # keep '.h''s own order
-    print(f"Wrote {args.editor_output} ({n_dot} dot commands, {n_priv} admin-only, 1 topic)")
+    def count(entries, kind, category=None):
+        return sum(1 for e in entries
+                   if e["kind"] == kind and category in (None, e["category"]))
+
+    n_dot = count(editor_player, "dot", EDITOR_COMMANDS)
+    build_pdf(player + editor_player, args.player_output,
+              subtitle="Player Manual",
+              count_line=f"{count(player, 'command')} commands &nbsp;&bull;&nbsp; "
+                         f"{count(player, 'topic')} concept topics &nbsp;&bull;&nbsp; "
+                         f"{n_dot} line editor commands",
+              category_intros={EDITOR_COMMANDS: editor_intro})
+    print(f"Wrote {args.player_output} ({count(player, 'command')} commands, "
+          f"{count(player, 'topic')} concept topics, {n_dot} line editor commands)")
+
+    n_admin = count(staff, "command", HelpCategory.ADMINISTRATIVE.value)
+    n_extra = sum(1 for e in staff if e["category"] == STAFF_EXTRAS)
+    build_pdf(staff + editor_staff, args.staff_output,
+              subtitle="Staff Manual",
+              count_line=f"{n_admin} staff commands &nbsp;&bull;&nbsp; "
+                         f"{n_extra} player commands with staff extras &nbsp;&bull;&nbsp; "
+                         f"{len(editor_staff)} line editor commands",
+              intro=["For Administrators, Dungeon Masters and Helpstaff. Each entry says "
+                     "who can use it. Everything else is in the Player Manual."],
+              category_intros={STAFF_EXTRAS: [
+                  "Players can use these too. Only the parts that staff see are listed "
+                  "here; the rest of each entry is in the Player Manual."]})
+    print(f"Wrote {args.staff_output} ({n_admin} staff commands, {n_extra} with staff "
+          f"extras, {len(editor_staff)} line editor commands)")
 
 
 if __name__ == "__main__":

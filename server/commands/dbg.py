@@ -26,6 +26,7 @@ class DbgCommand(Command):
         summary  = 'Toggle debug mode on/off.',
         category = HelpCategory.ADMINISTRATIVE,
         usage    = [('dbg', 'Toggle debug mode (same flag as EditPlayer\'s Debug Mode).')],
+        notes    = ['Admin or Dungeon Master only.'],
     )
 
     async def execute(self, ctx: GameContext, *args) -> CommandResult:

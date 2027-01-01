@@ -25,7 +25,7 @@ import datetime
 import logging
 
 from commands.base_command import Command, CommandResult, Mode
-from commands.help import Help, HelpCategory
+from commands.help import Help, HelpCategory, HelpSection
 from flags import PlayerFlags
 import news as news_store
 from formatting import deserialize_lines, hrule_char, make_rule
@@ -47,15 +47,12 @@ class NewsCommand(Command):
         summary     = 'Read the news / bulletin board.',
         description = (
             'Lists currently-active news items. Pick one by number to read '
-            'it in full. Admins can post, edit, and delete items here too.'
+            'it in full.'
         ),
         category = HelpCategory.COMMUNICATION,
         usage    = [
             ('news',            'List currently-active news items.'),
             ('news <id>',       'Read one item in full.'),
-            ('news #post',       '(Admin) Write a new news item.'),
-            ('news #edit <id>',  '(Admin) Edit an existing item.'),
-            ('news #delete <id>', '(Admin) Remove an item.'),
         ],
         notes = [
             "Whether NEWS shows just what's new since your last login or "
@@ -63,6 +60,15 @@ class NewsCommand(Command):
             "Bare |command|news|reset| stays in the listing -- press Enter "
             "with no number to leave it.",
         ],
+        sections = [HelpSection(
+            title = 'Admin only',
+            flags = (PlayerFlags.ADMIN,),
+            usage = [
+                ('news #post',        'Write a new news item.'),
+                ('news #edit <id>',   'Edit an existing item.'),
+                ('news #delete <id>', 'Remove an item.'),
+            ],
+        )],
     )
 
     async def execute(self, ctx, *args) -> CommandResult:
