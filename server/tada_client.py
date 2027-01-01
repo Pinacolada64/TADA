@@ -28,17 +28,18 @@ from datetime import datetime
 from prompt_toolkit import Application
 from prompt_toolkit.buffer import Buffer
 from prompt_toolkit.document import Document
-from prompt_toolkit.filters import is_done
+from prompt_toolkit.filters import Condition, is_done
 from prompt_toolkit.formatted_text import ANSI, to_formatted_text
 from prompt_toolkit.key_binding import KeyBindings
-from prompt_toolkit.layout.containers import HSplit, VSplit, Window, WindowAlign, ConditionalContainer
+from prompt_toolkit.layout.containers import (
+    HSplit, VSplit, Window, WindowAlign, ConditionalContainer, Float, FloatContainer)
 from prompt_toolkit.layout.controls import BufferControl, FormattedTextControl
 from prompt_toolkit.layout.dimension import Dimension
 from prompt_toolkit.layout.layout import Layout
 from prompt_toolkit.layout.processors import Processor, Transformation
 from prompt_toolkit.lexers import Lexer
 from prompt_toolkit.styles import Style
-from prompt_toolkit.widgets import TextArea
+from prompt_toolkit.widgets import Button, Checkbox, Dialog, Label, TextArea
 
 log = logging.getLogger(__name__)
 
@@ -58,6 +59,12 @@ _STYLE = Style.from_dict({
     'status-bar-logging':  'bg:#16213e #f0a500 bold',
     'input-field':         'bg:#0f3460 #e0e0e0',
     'prompt-mark':         '#f0a500 bold',
+    # F1 settings window -- these names are prompt_toolkit's own
+    'dialog.body':         'bg:#16213e #e0e0e0',
+    'dialog frame.label':  '#f0a500 bold',
+    'dialog.body shadow':  'bg:#000000',
+    'button.focused':      'bg:#f0a500 #000000',
+    'checkbox-selected':   '#f0a500 bold',
 })
 
 # ---------------------------------------------------------------------------
@@ -93,6 +100,10 @@ class ClientState:
         self.prompt_text     = '> '   # updated from each Message's 'prompt' field
         self.command_history: list[str] = []   # most-recent first -- see
                                                   # _HISTORY_RECALL_RE / _input_loop
+        # Settings the player changes in the F1 window (see _build_app()).
+        # Not saved to disk yet, so they last until the client closes.
+        self.echo_input      = False  # show '> look' in the output area
+        self.settings_open   = False  # is the F1 window on screen?
 
     @property
     def status_text(self) -> str:
@@ -164,8 +175,8 @@ def _logging_indicator_fragments():
     return [('class:status-bar-logging', 'Logging ' if _transcript_fp is not None else '')]
 
 def _log_typed(text: str) -> None:
-    """Add what the player typed to the --log transcript. It isn't echoed on
-    screen (see _input_loop()), but the log makes no sense without it."""
+    """Add what the player typed to the --log transcript. It may not be echoed
+    on screen (see _show_typed()), but the log makes no sense without it."""
     if _transcript_fp is not None:
         _transcript_fp.write(f'> {text}\n')
         _transcript_fp.flush()
@@ -192,6 +203,15 @@ def _append_output(output_buffer: Buffer, lines: list[str]) -> None:
     # then pulls into view as a phantom blank line at the bottom.
     cursor = max(0, len(new_text) - 1)
     output_buffer.set_document(Document(new_text, cursor), bypass_readonly=True)
+
+
+def _show_typed(output_buffer: Buffer, state: ClientState, text: str) -> None:
+    """Echo what the player typed into the output area, if the F1 setting is
+    on. The --log transcript gets it exactly once either way."""
+    if state.echo_input:
+        _append_output(output_buffer, [f'> {text}'])   # also writes the log
+    else:
+        _log_typed(text)
 
 
 # ---------------------------------------------------------------------------
@@ -310,12 +330,43 @@ def _build_app(state: ClientState) -> tuple[Application, Buffer, Buffer]:
         get_line_prefix=lambda line_no, wrap_count: [('class:prompt-mark', state.prompt_text)],
     )
 
-    layout = Layout(
-        HSplit([
-            output_window,
-            status_window,
-            input_window,
+    # --- settings window (F1) ---
+    # tools/popup_demo.py is a small, commented version of this to learn from.
+    settings_open = Condition(lambda: state.settings_open)
+
+    echo_checkbox = Checkbox(text='Echo typed input in output')
+    echo_checkbox.show_scrollbar = False   # one line has nothing to scroll
+
+    def _close_settings():
+        state.settings_open = False
+        layout.focus(input_window)
+
+    def _save_settings():
+        state.echo_input = echo_checkbox.checked
+        _close_settings()
+
+    settings_dialog = Dialog(
+        title='Settings',
+        body=HSplit([
+            echo_checkbox,
+            Label(''),
+            Label('Tab: next   Space: change   Esc: cancel'),
         ]),
+        buttons=[
+            Button('Save', handler=_save_settings),
+            Button('Cancel', handler=_close_settings),
+        ],
+    )
+
+    layout = Layout(
+        FloatContainer(
+            content=HSplit([
+                output_window,
+                status_window,
+                input_window,
+            ]),
+            floats=[Float(ConditionalContainer(settings_dialog, filter=settings_open))],
+        ),
         focused_element=input_window,
     )
 
@@ -326,6 +377,19 @@ def _build_app(state: ClientState) -> tuple[Application, Buffer, Buffer]:
     @kb.add('c-q')
     def _exit(event):
         _force_quit(event.app)
+
+    # Ctrl-O as well, because some terminals (GNOME Terminal, for one) keep
+    # F1 for their own help.
+    @kb.add('f1', filter=~settings_open)
+    @kb.add('c-o', filter=~settings_open)
+    def _open_settings(event):
+        echo_checkbox.checked = state.echo_input
+        state.settings_open = True
+        event.app.layout.focus(echo_checkbox)
+
+    @kb.add('escape', filter=settings_open)
+    def _cancel_settings(event):
+        _close_settings()
 
     @kb.add('pageup')
     def _page_up(event):
@@ -365,7 +429,7 @@ def _build_app(state: ClientState) -> tuple[Application, Buffer, Buffer]:
             new_pos = doc.cursor_position + len('\n'.join(down_lines[:step]))
         output_buffer.set_document(Document(doc.text, new_pos), bypass_readonly=True)
 
-    @kb.add('enter')
+    @kb.add('enter', filter=~settings_open)
     def _send(event):
         # Handled in the main loop via input_buffer.on_text_changed / asyncio
         # We just signal the waiting coroutine via a Future stored on the app.
@@ -525,7 +589,8 @@ async def _input_loop(
         text = text.strip()
 
         if text:
-            _log_typed(text)
+            _show_typed(output_buffer, state, text)
+            app.invalidate()
         history_match = _HISTORY_RECALL_RE.match(text)
         if history_match:
             token = history_match.group(1)
@@ -543,10 +608,6 @@ async def _input_loop(
             state.command_history.insert(0, text)
             del state.command_history[_HISTORY_MAX:]
         elif text:
-            # Echo what the user typed into the output pane.
-            # Disabled at Ryan's request.
-            # _append_output(output_buffer, [f'> {text}'])
-            # app.invalidate()
             state.command_history.insert(0, text)
             del state.command_history[_HISTORY_MAX:]
 
@@ -602,6 +663,7 @@ async def run(host: str, port: int, user_id: str, password: str, debug: bool = F
         ' ║  prompt_toolkit client                           ║',
         ' ║                                                  ║',
         ' ║  PgUp / PgDn  scroll output                      ║',
+        ' ║  F1 / Ctrl-O  settings                           ║',
         ' ║  Ctrl-C / Ctrl-Q  quit   •   or type: quit       ║',
         ' ╚══════════════════════════════════════════════════╝',
         '',
