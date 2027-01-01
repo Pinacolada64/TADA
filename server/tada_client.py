@@ -37,7 +37,7 @@ from prompt_toolkit.layout.containers import (
 from prompt_toolkit.layout.controls import BufferControl, FormattedTextControl
 from prompt_toolkit.layout.dimension import Dimension
 from prompt_toolkit.layout.layout import Layout
-from prompt_toolkit.layout.processors import Processor, Transformation
+from prompt_toolkit.layout.processors import BeforeInput, Processor, Transformation
 from prompt_toolkit.lexers import Lexer
 from prompt_toolkit.styles import Style
 from prompt_toolkit.widgets import Button, Checkbox, Dialog, Label, TextArea
@@ -381,7 +381,12 @@ async def _receive_loop(
             if 'mode' in msg:
                 state.mode = msg['mode']
 
-            if 'prompt' in msg and msg['prompt']:
+            # A real prompt comes in a message of its own, with no lines.
+            # Messages with lines have a 'prompt' too, but it's only the
+            # server's short name for where you are ('main'). Using that
+            # turned '[5:04 PM] main> look' into 'mainlook' whenever
+            # somebody spoke while you were typing.
+            if msg.get('prompt') and not lines:
                 state.prompt_text = msg['prompt']
 
             if 'user_id' in msg:
@@ -399,6 +404,8 @@ async def _receive_loop(
 # ---------------------------------------------------------------------------
 # Build the prompt_toolkit Application
 # ---------------------------------------------------------------------------
+
+_INPUT_MAX_ROWS = 5  # how tall the input line can grow; longer text scrolls
 
 def _build_app(state: ClientState) -> tuple[Application, Buffer, Buffer]:
     """Return (app, output_buffer, input_buffer)."""
@@ -431,11 +438,23 @@ def _build_app(state: ClientState) -> tuple[Application, Buffer, Buffer]:
     # --- input area ---
     input_buffer = Buffer(name='input', multiline=False)
 
+    # Long input wraps onto more rows instead of sliding sideways. In a
+    # one-row window, prompt_toolkit slides the text left to make room but
+    # doesn't slide it back when you delete some, so the start stayed hidden
+    # with empty space beside it. And a prompt as wide as the screen left no
+    # room to see any typing at all.
     input_window = Window(
-        content=BufferControl(buffer=input_buffer, focusable=True),
-        height=1,
+        content=BufferControl(
+            buffer=input_buffer,
+            focusable=True,
+            # Part of the text, so a long prompt wraps too.
+            input_processors=[
+                BeforeInput(lambda: [('class:prompt-mark', state.prompt_text)])],
+        ),
+        height=Dimension(min=1, max=_INPUT_MAX_ROWS),
+        wrap_lines=True,
+        dont_extend_height=True,    # only as tall as the text needs
         style='class:input-field',
-        get_line_prefix=lambda line_no, wrap_count: [('class:prompt-mark', state.prompt_text)],
     )
 
     # --- settings window (F1) ---
