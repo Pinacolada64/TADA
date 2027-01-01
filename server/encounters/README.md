@@ -24,8 +24,8 @@ Two sibling sub-events of this same dispatcher aren't in this package
 at all -- they live in `ally_events/` instead, since they're ally
 mechanics first and world-event-roll encounters second:
 
-- An ally finding gold (`al.find`) is `ally_events/__init__.py`'s
-  `try_ally_find_gold()` (own once-per-day tag `'AYF'`, own flat 5%
+- An ally finding silver (`al.find`) is `ally_events/__init__.py`'s
+  `try_ally_find_silver()` (own once-per-day tag `'AYF'`, own flat 5%
   chance), wired in alongside this package's modules at the same
   `simple_server.py` call sites.
 - A weakened ally dying of neglect (`dead.al`) is
@@ -48,7 +48,7 @@ how many sub-events there even are:
 |---|---|---|---|
 | Galadriel | 15% (`z<15`) | 15% (`z<15`) | ✅ Implemented — but as its own quest trigger (quest #8, `quests/README.md`), not wired into this dispatcher |
 | Meteor | 15% (`z<30`) | 17% (`z<32`) | ✅ `meteor.py` (master's numbers) |
-| An ally finding gold | 15% (`z<45`, `al.find`) | 17% (`z<49`) | ✅ Pre-existing -- `ally_events/__init__.py`'s `try_ally_find_gold()`, not part of this package |
+| An ally finding silver | 15% (`z<45`, `al.find`) | 17% (`z<49`) | ✅ Pre-existing -- `ally_events/__init__.py`'s `try_ally_find_silver()`, not part of this package |
 | An ally's death | 15% (`z<60`, `dead.al`) | Called unconditionally every roll, not a slice at all | ✅ `ally_events/starvation.py` (master's stat penalties, skip's GOD/GODDESS "deserts instead of dying" distinction), not part of this package |
 | The Enforcer | 20% (`z<80`) | 17% (`z<66`) | Not built — see `TODO.md`'s "7/15/26" `ys$` inventory for the full trace (`*enf` token, a named NPC duel against "THE ENFORCER") |
 | Blue Djinn sighting | *(doesn't exist)* | 17% (`z<83`) | ✅ `djinn_sighting.py` — **skip only** |

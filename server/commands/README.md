@@ -4,8 +4,12 @@ This README explains the command system as it actually works today: how a
 command gets discovered and registered, what a command class looks like,
 how it talks to the player, and how to test it.
 
-`commands/example_commands.py` (the `colors`, `test`, and `table` commands)
-is a working, up-to-date reference — when in doubt, read that file.
+New to this? Chapter 4 of [`../PROGRAMMERS_GUIDE.md`](../PROGRAMMERS_GUIDE.md#4-how-to-write-a-command)
+builds a command step by step. [`../FUNCTIONS.md`](../FUNCTIONS.md) lists
+every command there is.
+
+`commands/example_commands.py` (the `test` and `table` commands) is a
+working, up-to-date reference — when in doubt, read that file.
 
 This guide assumes you are working in `server/commands/`.
 
@@ -64,6 +68,7 @@ class GreetCommand(Command):
 | `aliases` | `list[str]`   | no        | Alternate names; default `[]`. |
 | `modes`   | `set[Mode]`   | no        | Default `{Mode.GAME}`. See `Mode` below. |
 | `help`    | `Help`        | no, but expected | See §4 — every real command has one. |
+| `counts_as_move` | `bool` | no        | Default `False`. `True` makes the player hungrier and thirstier, as a step does (`commands/rest.py`). |
 
 ### `Mode` (`commands/base_command.py`)
 
@@ -72,7 +77,8 @@ state:
 
 - `Mode.LOGIN` — before authentication (`connect`, `new`, `quit`)
 - `Mode.GAME`  — authenticated and in the game world (the default)
-- `Mode.ADMIN` — requires administrative privileges
+- `Mode.ADMIN` — not used. For a staff command, check the player inside
+  `execute()` with `helpstaff.duty.is_admin_or_dm(ctx.player)`
 - `Mode.ANY`   — no restriction (`help`, `quit`)
 
 A command can list more than one, e.g. `modes = {Mode.LOGIN, Mode.GAME}`
@@ -89,7 +95,7 @@ Everything goes through the `GameContext` passed as `ctx`
   the player. Handles pagination automatically based on
   `PlayerFlags.MORE_PROMPT`.
 - `await ctx.send_room(*lines, exclude_self=False)` — broadcast to
-  everyone else in the same room.
+  everyone in the same room, this player too unless `exclude_self=True`.
 - `await ctx.prompt(prompt_text='', preamble_lines=None) -> str | None` —
   send an optional preamble, then block *this command's coroutine* (not
   the whole server — other connections keep running concurrently) for a
@@ -145,9 +151,12 @@ Use the classmethods rather than constructing it by hand:
 ```py
 return CommandResult.ok()                       # success, no message
 return CommandResult.ok('Done.')                # success, with a message
-return CommandResult.fail('Not enough gold.')   # failure
-return CommandResult.fail('Not enough gold.', error='insufficient_funds')
+return CommandResult.fail('Not enough silver.')   # failure
+return CommandResult.fail('Not enough silver.', error='not_enough_silver')
 ```
+
+**The player never sees `message`.** Send them the reason yourself with
+`ctx.send()` before you return.
 
 `message` is a single string, not `str | list[str]` — send multi-line
 output to the player via `ctx.send(*lines)` as you go; `CommandResult`'s
@@ -159,8 +168,8 @@ the command already sent everything it needed to via `ctx.send`.
 
 The common pattern: build a small fake (or real) `ctx` and call
 `SomeCommand().execute(ctx, *args)` directly — no `CommandProcessor`
-needed for a single command's unit tests. See `tests/test_more_prompt.py`
-or `tests/test_quote.py` for two real, current examples. Shape:
+needed for a single command's unit tests. See `tests/client/test_more_prompt.py`
+or `tests/social/test_quote.py` for two real, current examples. Shape:
 
 ```py
 import unittest
