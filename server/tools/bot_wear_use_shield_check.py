@@ -8,10 +8,12 @@ so the exact editplayer prompt flow can be confirmed against the real
 running server rather than assumed.
 """
 import asyncio, json, sys
+from bot_credentials import load_password
 
 HOST = '127.0.0.1'
 PORT = 34083
-USER, PASSWORD = 'botdummy', 'puppy123'
+USER = 'botdummy'
+PASSWORD = load_password(USER)
 
 
 async def _send(w, o):

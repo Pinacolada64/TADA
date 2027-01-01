@@ -17,11 +17,12 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from bot_client import _recv_all, _send
+from bot_credentials import load_password  # noqa: E402
 
 HOST = '127.0.0.1'
 PORT = 34083
 USER = 'botdummy'
-PASSWORD = 'puppy123'
+PASSWORD = load_password(USER)
 
 
 def _print(msgs):

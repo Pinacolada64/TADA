@@ -50,13 +50,12 @@ sys.path.insert(0, str(_SERVER_DIR))
 from base_classes import Combination, CombinationTypes, Gender, PlayerClass, PlayerMoneyTypes
 from flags import PlayerFlags
 from player import Player
-from bot_credentials import DEFAULT_PASSWORD, set_password
+from bot_credentials import password_for_setup
 
 import net_common
 net_common.run_server_dir = str(_SERVER_DIR / 'run' / 'server')
 
 _USER_DIR = _SERVER_DIR / 'run' / 'server' / 'net'
-_PASSWORD = DEFAULT_PASSWORD
 _ELEVATOR_COMBO = (11, 22, 33)
 # Mirrors bar/fat_olaf.py's purchase math: strength +5 on hire, then
 # hit_points seeded as strength x2 (TADA extension, no canonical SPUR
@@ -207,7 +206,7 @@ def make_account(name: str, char_class, gender) -> None:
 
     _USER_DIR.mkdir(parents=True, exist_ok=True)
     (_USER_DIR / f'login-{name}.json').write_text(
-        json.dumps({'password': net_common.hash_password(_PASSWORD)}, indent=2)
+        json.dumps({'password': net_common.hash_password(password_for_setup(name))}, indent=2)
     )
     extra = ''
     if name == 'railbender':
@@ -216,9 +215,8 @@ def make_account(name: str, char_class, gender) -> None:
         extra = ' -- carrying: .357 MAGNUM, 2x .357 ammo'
     if name == 'botdesert':
         extra = ' -- carrying: compass, DAGGER; starts in level 5 room 2 ("The Desert")'
-    set_password(name, _PASSWORD)   # tools/.bot_credentials.json (gitignored)
     print(f'Created {name} ({char_class.value}, {gender.value}) -- '
-          f'password {_PASSWORD!r}, elevator combo {"-".join(f"{n:02}" for n in _ELEVATOR_COMBO)}{extra}')
+          f'password in tools/.bot_credentials.json, elevator combo {"-".join(f"{n:02}" for n in _ELEVATOR_COMBO)}{extra}')
 
 
 if __name__ == '__main__':

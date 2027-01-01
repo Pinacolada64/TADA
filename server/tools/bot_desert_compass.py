@@ -58,7 +58,6 @@ PORT  = 34090
 WIDTH = 78
 LOG_FILE = Path(__file__).resolve().parent.parent / f'bot_desert_compass_{datetime.now().strftime("%Y-%m-%d_%H%M%S")}.log'
 
-_PASSWORD = load_password()   # tools/.bot_credentials.json (gitignored)
 _FIGHT_ROOM = 54              # level 5, "The Desert", monster #77 SCORPION
 _MAX_FIGHT_ROUNDS = 120       # budget for the compass-damage roll (~5%/hit)
 
@@ -409,7 +408,7 @@ async def main(host: str, port: int) -> None:
     if not await bot.connect(host, port):
         _logfile.close()
         return
-    await bot.say(f'connect {bot.user} {_PASSWORD}')
+    await bot.say(f'connect {bot.user} {load_password(bot.user)}')
     await bot.drain_until(lambda b: b.is_main_prompt())
 
     results = {}

@@ -1,4 +1,5 @@
 import asyncio, json, sys
+from bot_credentials import load_password
 
 HOST='127.0.0.1'; PORT=34083
 
@@ -40,8 +41,8 @@ async def login(name, password):
     return r, w
 
 async def main():
-    r1, w1 = await login('botdummy', 'puppy123')
-    r2, w2 = await login('botlasso', 'puppy123')
+    r1, w1 = await login('botdummy', load_password('botdummy'))
+    r2, w2 = await login('botlasso', load_password('botlasso'))
     await _recv_all(r2, 2.0)
 
     async def cmd1(c, t=4.0):

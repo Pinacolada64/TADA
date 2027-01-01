@@ -2,6 +2,7 @@
 """Verify the border style picker live."""
 import asyncio
 import json
+from bot_credentials import load_password
 
 HOST = '127.0.0.1'
 PORT = 34083
@@ -62,7 +63,7 @@ async def main():
             await _send(writer, {'lines': ['A'], 'mode': 'login'})
 
     script = [
-        ('connect botdummy puppy123', 'login'),
+        (f'connect botdummy {load_password("botdummy")}', 'login'),
         ('prefs', 'game'),
         ('b', 'game'),
         ('3', 'game'),      # Double

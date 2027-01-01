@@ -67,7 +67,6 @@ PORT  = 34083
 WIDTH = 78
 LOG_FILE = Path(__file__).resolve().parent.parent / f'bot_statue_walkthrough_{datetime.now().strftime("%Y-%m-%d_%H%M%S")}.log'
 
-_PASSWORD = load_password()   # tools/.bot_credentials.json (gitignored)
 _MEDUSA_ROOM = 125       # level 1, "STONE ROOM" -- monsters.json #19 MEDUSA
 _MEDUSA_LEVEL = 1
 _NO_MONSTER_ROOM = 1      # level 1 room 1 -- no monster, negative control
@@ -239,7 +238,7 @@ async def main(host: str, port: int) -> None:
         _logfile.close()
         return
 
-    await bot.do(f'connect {bot.user} {_PASSWORD}')
+    await bot.do(f'connect {bot.user} {load_password(bot.user)}')
 
     _log(f'\n\n{"#" * WIDTH}\n#  PHASE 1: baseline -- MEDUSA present, no memorial yet\n{"#" * WIDTH}')
 

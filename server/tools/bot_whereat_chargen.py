@@ -3,6 +3,7 @@
 import asyncio
 import json
 from datetime import datetime
+from bot_credentials import load_password
 
 HOST = '127.0.0.1'
 PORT = 34083
@@ -84,7 +85,7 @@ async def main():
     # Bot 2: admin login, check WHEREAT while bot 1 is still mid-chargen
     r2, w2 = await asyncio.open_connection(HOST, PORT)
     await _handshake(r2, w2)
-    await _send(w2, {'lines': ['connect botdummy puppy123'], 'mode': 'login'})
+    await _send(w2, {'lines': [f'connect botdummy {load_password("botdummy")}'], 'mode': 'login'})
     await _recv_all(r2, timeout=4.0)
 
     await _send(w2, {'lines': ['whereat'], 'mode': 'game'})

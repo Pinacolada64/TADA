@@ -43,13 +43,12 @@ args = parser.parse_args()
 from base_classes import Combination, CombinationTypes, Gender, PlayerClass, PlayerMoneyTypes
 from flags import PlayerFlags
 from player import Player
-from bot_credentials import DEFAULT_PASSWORD, set_password
+from bot_credentials import password_for_setup
 
 import net_common
 net_common.run_server_dir = args.dir
 
 _USER_DIR = Path(args.dir) / 'net'
-_PASSWORD = DEFAULT_PASSWORD
 _ELEVATOR_COMBO = (11, 22, 33)
 
 # A spread of classes so the swarm isn't all melee -- ten bots, ten names.
@@ -112,11 +111,10 @@ def make_account(name: str, char_class, gender) -> None:
 
     _USER_DIR.mkdir(parents=True, exist_ok=True)
     (_USER_DIR / f'login-{name}.json').write_text(
-        json.dumps({'password': net_common.hash_password(_PASSWORD)}, indent=2)
+        json.dumps({'password': net_common.hash_password(password_for_setup(name))}, indent=2)
     )
-    set_password(name, _PASSWORD)   # tools/.bot_credentials.json (gitignored)
     print(f'Created {name} ({char_class.value}, {gender.value}) -- '
-          f'password {_PASSWORD!r}, elevator combo {"-".join(f"{n:02}" for n in _ELEVATOR_COMBO)}')
+          f'password in tools/.bot_credentials.json, elevator combo {"-".join(f"{n:02}" for n in _ELEVATOR_COMBO)}')
 
 
 if __name__ == '__main__':

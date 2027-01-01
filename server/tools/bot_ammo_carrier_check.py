@@ -28,9 +28,11 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from bot_client import _handshake, _send, _recv, _print_exchange, _print_send
+from bot_credentials import load_password  # noqa: E402
 
 HOST, PORT = '127.0.0.1', 34083
-USER, PASSWORD = 'botdummy', 'puppy123'
+USER = 'botdummy'
+PASSWORD = load_password(USER)
 
 
 async def _robust_recv(reader, overall_timeout: float = 10.0) -> list[dict]:

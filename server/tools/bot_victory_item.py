@@ -1,4 +1,5 @@
 import asyncio, json
+from bot_credentials import load_password
 
 HOST='127.0.0.1'; PORT=34083
 
@@ -35,7 +36,7 @@ async def main():
         last = next((m.get('prompt','') for m in reversed(msgs) if m.get('prompt')), '')
         if last=='login> ': break
         if 'terminal type' in last.lower(): await _send(w, {'lines':['A'],'mode':'login'})
-    await _send(w, {'lines':['connect botdummy puppy123'],'mode':'login'})
+    await _send(w, {'lines':[f'connect botdummy {load_password("botdummy")}'],'mode':'login'})
     await _recv_all(r,4.0)
     for cmd in ['config victory_item_number ?', 'config victory_item_number 6', 'config victory_item_number 999']:
         print(f"\n=== -> {cmd!r} ===")

@@ -45,7 +45,6 @@ PORT  = 34083
 WIDTH = 78
 LOG_FILE = Path(__file__).resolve().parent.parent / f'bot_water_drop_pawn_buyback_{datetime.now().strftime("%Y-%m-%d_%H%M%S")}.log'
 
-_PASSWORD    = load_password()
 _WATER_LEVEL = 2
 _WATER_ROOM  = 8     # "Underground Stream" -- level_2.json's 'number' field
                       # (not list index! level_2.json's rooms are a JSON list
@@ -326,7 +325,7 @@ async def main(host: str, port: int, level: int, room: int) -> None:
     bot = Bot('botdummy', 'botdummy')
     if not await bot.connect(host, port):
         return
-    await bot.say(f'connect {bot.user} {_PASSWORD}')
+    await bot.say(f'connect {bot.user} {load_password(bot.user)}')
     await bot.drain_until(lambda b: b.is_main_prompt())
 
     have_dagger = await buy_dagger_if_needed(bot)

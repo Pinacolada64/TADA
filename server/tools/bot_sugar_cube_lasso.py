@@ -39,7 +39,8 @@ from datetime import datetime
 from pathlib import Path
 
 import bot_horse_journey as hj
-from bot_horse_journey import Bot, _log, _PASSWORD
+from bot_horse_journey import Bot, _log
+from bot_credentials import load_password
 
 HOST = hj.HOST
 PORT = hj.PORT
@@ -134,9 +135,9 @@ async def main(host: str, port: int) -> None:
     lasso = Bot('botlasso', 'botlasso')
     if not await dummy.connect(host, port) or not await lasso.connect(host, port):
         return
-    await dummy.say(f'connect {dummy.user} {_PASSWORD}')
+    await dummy.say(f'connect {dummy.user} {load_password(dummy.user)}')
     await _drain(dummy, lambda b: b.is_main_prompt())
-    await lasso.say(f'connect {lasso.user} {_PASSWORD}')
+    await lasso.say(f'connect {lasso.user} {load_password(lasso.user)}')
     await _drain(lasso, lambda b: b.is_main_prompt())
 
     await _get_sugar_cube(dummy, _MAX_SUGAR_CUBES)

@@ -17,8 +17,11 @@ Shared infrastructure (not itself a feature demo):
   (terminal-type negotiation, the News board "More" pager dance) so
   individual scripts stop re-implementing it.
 - **`bot_credentials.py`** — shared, gitignored password loader
-  (`tools/.bot_credentials.json`) so bot scripts stop hardcoding
-  passwords in plain text.
+  (`tools/.bot_credentials.json`). Each account has its own random
+  password there. Never write one in a script: this repository is public,
+  and most of the bots are admins.
+- **`change_bot_passwords.py`** — gives existing bots new random passwords
+  and records them in that file.
 - **`setup_bot_accounts.py`** — offline seeding of the throwaway test
   accounts (botdummy/botlasso/botdruid/railbender) these scripts connect
   as. Run this once before any `bot_*.py` script below.
