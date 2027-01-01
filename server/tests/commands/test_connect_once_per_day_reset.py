@@ -31,7 +31,8 @@ class TestMaybeResetOncePerDay(unittest.TestCase):
         self.assertTrue(player.unsaved_changes)
 
     def test_leaves_untouched_within_same_calendar_day(self):
-        earlier_today = datetime.datetime.now() - datetime.timedelta(hours=1)
+        # Midnight, not an hour ago: that was yesterday until 1 AM.
+        earlier_today = datetime.datetime.combine(datetime.date.today(), datetime.time.min)
         player = _player(earlier_today)
         _maybe_reset_once_per_day(player)
         self.assertEqual(player.once_per_day, ['Skip', 'pawn'])
