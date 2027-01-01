@@ -50,7 +50,7 @@ import logging
 import banner
 import board as board_store
 from commands.base_command import Command, CommandResult, Mode
-from commands.help import Help, HelpCategory
+from commands.help import Help, HelpCategory, HelpSection
 from flags import PlayerFlags
 from formatting import deserialize_lines, hrule_char, make_rule
 
@@ -444,8 +444,7 @@ class BoardCommand(Command):
         summary     = 'Read and post to the threaded message board.',
         description = (
             'Lists every thread on the board. Pick one by number to read it '
-            'in full, including replies. Anyone can start a thread or reply '
-            '-- |command|board #delete|reset| is admin-only.'
+            'in full, including replies. Anyone can start a thread or reply.'
         ),
         category = HelpCategory.COMMUNICATION,
         usage    = [
@@ -471,12 +470,19 @@ class BoardCommand(Command):
             "one message at a time with a [R]eply/[M]ail poster/[L]ist/<#>/"
             "Enter menu after each.",
         ],
+        sections = [HelpSection(
+            title = 'Admin only',
+            flags = (PlayerFlags.ADMIN,),
+            usage = [
+                ('board #delete <id>', 'Remove a thread.'),
+                ('board #edit',        "Change the board's settings ('board edit' also works)."),
+            ],
+        )],
         admin_notes = [
             "Prompt Mode is PlayerFlags.PROMPT_MODE -- also toggleable "
             "(for any player, not just yourself) via EditPlayer's Flags "
             "-> Option Toggles menu. See commands/board/reply.py for the "
             "interactive reader itself.",
-            "|command|board #delete <id>|reset| removes a thread.",
             "|command|board edit|reset| (or |command|board #edit|reset|, the "
             "switch spelling) opens a small settings menu (currently just "
             "the anonymous-posting default: Ask/Yes/No) -- see "

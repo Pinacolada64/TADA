@@ -348,7 +348,7 @@ register_topic(
             "sub-option that changes how the command behaves, rather than "
             "data the command acts on. Switches are usually specific to "
             "the command they're used with -- |command|groups #add friends "
-            "Alice|reset|, |command|ban #view|reset|, |command|wa #hide|reset| "
+            "Alice|reset|, |command|mail #read|reset|, |command|wa #hide|reset| "
             "-- so check a command's own |command|help <command>|reset| for "
             "what its switches do.\n\n"
             "In a command's own |heading|Usage|reset| line, angle "
@@ -1428,8 +1428,8 @@ register_topic(
             "dead, no matter what else is true. Beyond that, the exact "
             "requirement depends on the server's configured victory "
             "type: carrying a specific treasure item, holding enough "
-            "silver in hand, or both -- ask an admin (or check CONFIG, "
-            "if you have access) which applies on this server.\n\n"
+            "silver in hand, or both -- ask an admin which applies on "
+            "this server.\n\n"
             "A common misconception carried over from the original "
             "game's own flavor text is that you need to personally "
             "defeat SPUR himself to win -- that's not actually checked "
@@ -2043,8 +2043,8 @@ class HelpCommand(Command):
             "Command names are case-insensitive.",
             "A category name (with or without '#cat') accepts a "
             "substring if it's unambiguous, in either direction -- "
-            "|command|help admin|reset| and |command|help concepts|reset| both work, same as the "
-            "full 'help administrative'/'help concept'.",
+            "|command|help interact|reset| and |command|help concepts|reset| both work, same as the "
+            "full 'help interaction'/'help concept'.",
             "A concept topic name (e.g. |command|help easeofuse|reset|) also accepts "
             "an unambiguous substring, e.g. |command|help ease|reset|.",
         ],

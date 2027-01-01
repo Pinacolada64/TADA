@@ -86,7 +86,7 @@ class TestHelpPdfStripTokens(unittest.TestCase):
     def test_editor_pdf_shows_bang_paragraph_literally(self):
         sys.path.insert(0, str(Path(__file__).resolve().parent.parent / 'tools'))
         import gen_help_pdf
-        entries, _intro = gen_help_pdf.collect_editor_entries()
+        entries, _staff, _intro = gen_help_pdf.collect_editor_entries()
         colors = next(e for e in entries if e['name'] == '.h colors')
         text = '\n'.join(colors['lines'])
         self.assertIn('!red!word!reset! is the same as |red|word|reset|', text)
