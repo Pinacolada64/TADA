@@ -1369,6 +1369,7 @@ Loads `monsters.json`. `monster_flag_labels` gives each flag a readable name, an
 | `load_monsters(path)` | Read `monsters.json`. |
 | `get_monster(monsters, number)` | Look up a monster by its 'number' field. |
 | `monster_is_alive(monster, player=None)` | True if *monster*'s hp is positive and, when *player* is given, the player hasn't already recorded it as killed. |
+| `monster_has_fled(player, monster_no, *, level, room_no)` | True if *player* should only find tracks where *monster_no* was: scared off by a loud weapon (for good), or it ran when surprised (until they leave the room). |
 | `monster_display_name(monster, capitalize=False)` | Return a monster's name with its leading article, honoring no_article. |
 | `save_monsters(monsters, path)` | Write `monsters.json`. |
 | `load_quotes(path)` | Load monster_quotes.json into {number: quote} (SPUR.MISC4.S monster.quote file). |

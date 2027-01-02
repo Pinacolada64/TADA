@@ -180,7 +180,9 @@ def current_gollum(ctx) -> dict | None:
     if MONSTER_NUMBER in (getattr(ctx.player, 'dead_monsters', None) or []):
         return None
 
-    from monsters import get_monster
+    from monsters import get_monster, monster_has_fled
+    if monster_has_fled(ctx.player, MONSTER_NUMBER, level=level, room_no=room_no):
+        return None
     monster = get_monster(monsters, mon_number)
     return monster if monster and _is_alive(monster) else None
 

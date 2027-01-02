@@ -432,7 +432,8 @@ def monster_gone_for(player, monster_no, *, level: int, room_no) -> Optional[str
     if (monster_no in (getattr(player, 'dead_monsters', None) or [])
             or getattr(player, 'slain_here', None) == (int(level), int(room_no), monster_no)):
         return 'dead'
-    if monster_no in (getattr(player, 'fled_monsters', None) or []):
+    from monsters import monster_has_fled
+    if monster_has_fled(player, monster_no, level=level, room_no=room_no):
         return 'fled'
     if monster_no in (getattr(player, 'charmed_monsters', None) or []):
         return 'charmed'

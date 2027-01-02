@@ -416,8 +416,16 @@ async def _try_surprise(ctx: 'GameContext', monster: dict, monster_no: int) -> b
         hp = int(getattr(player, 'hit_points', 10) or 10)
         xp = int(getattr(player, 'xp_level', 1) or 1)
         if random.randint(0, 99) < hp + xp * 2:
-            await ctx.send(f'{Name} run away screaming!')
-            await ctx.send_room(f'{Name} run away screaming from {getattr(player, "name", "someone")}!',
+            # SPUR's md=2: only tracks are left, so the room description
+            # that follows mustn't list the monster. Just for this visit --
+            # see monsters.monster_has_fled().
+            player.fled_here = (int(getattr(player, 'map_level', 1) or 1),
+                                int(getattr(ctx.client, 'room', 0) or 0),
+                                monster_no)
+            from tada_utilities import is_or_are
+            verb = 'run' if is_or_are(name) == 'are' else 'runs'
+            await ctx.send(f'{Name} {verb} away screaming!')
+            await ctx.send_room(f'{Name} {verb} away screaming from {getattr(player, "name", "someone")}!',
                                  exclude_self=True)
             return True
 

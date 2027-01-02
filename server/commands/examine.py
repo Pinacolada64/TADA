@@ -299,14 +299,16 @@ def _examine_monster(ctx, monster: dict) -> list[str]:
     Only reaches the search rolls once the monster is in
     player.dead_monsters -- a still-live one just refuses to be examined
     (SPUR's md==0 case). A monster scared off by a loud weapon
-    (player.fled_monsters, SPUR's md==2 "tracks" state) short-circuits
+    or by being surprised (monsters.monster_has_fled(), SPUR's md==2 "tracks" state) short-circuits
     before either of those -- tracks aren't lootable, so no search roll."""
-    from monsters import monster_display_name
+    from monsters import monster_display_name, monster_has_fled
     player = ctx.player
     name   = monster_display_name(monster)
     monster_no = monster.get('number')
 
-    is_fled = monster_no in (getattr(player, 'fled_monsters', None) or [])
+    is_fled = monster_has_fled(player, monster_no,
+                               level=getattr(ctx.player, 'map_level', 1) or 1,
+                               room_no=getattr(ctx.client, 'room', None))
     if is_fled:
         return [f'Yep, they are {monster.get("name", "monster")} tracks awright.']
 

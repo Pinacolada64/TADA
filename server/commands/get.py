@@ -482,12 +482,13 @@ class GetCommand(Command):
             mname = monster.get('name', 'the monster')
             if target == '*' or target in mname.lower():
                 matched = True
-                from monsters import monster_display_name, monster_is_alive
+                from monsters import monster_display_name, monster_has_fled, monster_is_alive
                 mdisp = monster_display_name(monster).upper()
                 mon_num = monster.get('number')
-                fled_monsters = getattr(ctx.player, 'fled_monsters', None) or []
-                if mon_num is not None and mon_num in fled_monsters:
-                    # Scared off by a loud weapon (SPUR's md==2 "tracks"
+                if monster_has_fled(ctx.player, mon_num,
+                                    level=getattr(ctx.player, 'map_level', 1) or 1,
+                                    room_no=getattr(ctx.client, 'room', None)):
+                    # Scared off by a loud weapon, or by being surprised (SPUR's md==2 "tracks"
                     # state) -- nothing there to get, SPUR.MISC.S:227/233.
                     await ctx.send(f'YOU HEAR LAUGHTER AS YOU TRY TO GET THE {mname.upper()}')
                 elif monster_is_alive(monster, ctx.player):
