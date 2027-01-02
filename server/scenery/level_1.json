@@ -788,10 +788,31 @@
   "58": [
     {
       "name": "panel",
-      "words": ["panel", "control panel", "controls", "wall"],
+      "words": ["panel", "control panel", "controls", "wall", "lever", "dials", "tag"],
       "states": {
-        "here": {
-          "look": "Rows of brass dials, all at zero, and a big lever with a tag on it. The tag says \"NOT THIS ONE\"."
+        "off": {
+          "look": "Rows of brass dials, all at zero, and a big lever with a tag on it. The tag says \"NOT THIS ONE\".",
+          "do": {
+            "pull lever": {
+              "say": "You pull the big lever. The dials jump, a red lamp comes on, and somewhere far below, chains begin to rattle.",
+              "others": "{name} pulls the big lever. The dials jump, and chains begin to rattle somewhere far below.",
+              "elsewhere": "Chains rattle overhead, and an old lift cage shudders into motion!",
+              "become": "on"
+            }
+          }
+        },
+        "on": {
+          "room": "The dials are twitching, and a red lamp glows.",
+          "look": "The dials twitch, and a red lamp glows over the big lever. The tag still says \"NOT THIS ONE\". The needle marked POWER is sinking, very slowly.",
+          "do": {
+            "pull lever": {
+              "say": "You push the lever back up. The dials sink to zero, and the rattling stops.",
+              "others": "{name} puts the lever back. The dials sink to zero, and the rattling stops.",
+              "elsewhere": "The lift cage groans, and stops. The chains go slack.",
+              "become": "off"
+            }
+          },
+          "mend": { "hours": 1, "become": "off" }
         }
       }
     }
@@ -897,7 +918,7 @@
       "words": ["hole", "pit"],
       "states": {
         "here": {
-          "look": "It drops straight down, and the smoke comes up out of it. You can't see a way to climb in from here."
+          "look": "It drops straight down, and the smoke comes up out of it. Four greasy chains run down into it from a wheel in the roof."
         }
       }
     },
@@ -907,6 +928,35 @@
       "states": {
         "here": {
           "look": "Thin and gray, and it stings your eyes. Something down there is burning, or has been."
+        }
+      }
+    },
+    {
+      "name": "lift",
+      "words": ["lift", "cage", "chains", "chain", "elevator"],
+      "same_as": "58/panel",
+      "states": {
+        "off": {
+          "look": "The chains hang slack. Whatever was on the end of them is a long way down, and waiting for somebody to turn the power on.",
+          "on": {
+            "down": {
+              "fly_past": true,
+              "say": "It's too far to jump, and the chains are too greasy to climb. The miners must have had some other way.",
+              "others": "{name} leans over the hole, and thinks better of it.",
+              "stop": true
+            }
+          }
+        },
+        "on": {
+          "room": "A rusty lift cage rattles up and down through it.",
+          "look": "It's four bars, a floor and a lot of faith. It goes all the way down to the Pit, and all the way up again.",
+          "on": {
+            "down": {
+              "fly_past": true,
+              "say": "You step into the cage as it comes past, and it drops into the smoke.",
+              "others": "{name} steps into the lift cage, and sinks into the smoke."
+            }
+          }
         }
       }
     }
@@ -1035,6 +1085,36 @@
       "states": {
         "here": {
           "look": "A heap of fallen rock, packed solid. The scrapes are all on this side."
+        }
+      }
+    },
+    {
+      "name": "lift",
+      "words": ["lift", "cage", "chains", "chain", "elevator"],
+      "same_as": "58/panel",
+      "states": {
+        "off": {
+          "room": "A rusty lift cage stands at the foot of a shaft, going nowhere.",
+          "look": "The chains above it are slack. Scratched into the floor of the cage is \"ask the control room\".",
+          "on": {
+            "up": {
+              "fly_past": true,
+              "say": "The cage doesn't move, and the walls are too smooth to climb. The power must be off.",
+              "others": "{name} stands in the lift cage and waits. Nothing happens.",
+              "stop": true
+            }
+          }
+        },
+        "on": {
+          "room": "A rusty lift cage rattles up and down a shaft in the roof.",
+          "look": "It comes down, waits just long enough, and goes back up toward the Smoky Room.",
+          "on": {
+            "up": {
+              "fly_past": true,
+              "say": "You step into the cage, and it hauls you up through the smoke.",
+              "others": "{name} steps into the lift cage, and rises out of sight."
+            }
+          }
         }
       }
     }

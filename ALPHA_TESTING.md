@@ -155,6 +155,17 @@ hanging there, it falls down a day after it was tied.
 | D6 | Find the other way out | a surprise, and a drink. You can't go back the way you came |
 | D7 | Make a Pixie and `fly down`, then try `fly` in other places | no rope needed, and it reads as if you're flying. With friends or allies who can't fly, nobody gets down until there's a rope |
 
+### The old mine
+
+Also on level 1. The Control Room is east of the Tunnel, in the guild of the
+Claw's territory. The Smoky Room is west of the Top Ledge.
+
+| Test | Try this | You should see |
+|---|---|---|
+| M1 | In the Smoky Room, `look` at what's there, and try to go `down` | you can't yet, and there's a hint about why |
+| M2 | In the Control Room, `look panel`, and `pull` what you were told not to | something starts up somewhere else. Tell us if it was clear what, and where to go |
+| M3 | Ride it, both ways. It stops by itself after an hour | nobody gets stuck. With a friend in the other room, they see it start |
+
 ## Allies and horses
 
 | Test | Try this | You should see |
