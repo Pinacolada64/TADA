@@ -369,6 +369,20 @@ def _room_players(ctx, exclude=None) -> list:
     return result
 
 
+def names_here(ctx) -> list[str]:
+    """The name of everything LOOK and EXAMINE could find besides the
+    scenery: what the player carries, and who and what is in the room."""
+    from bar.allies import owned_allies
+    from commands.get import _room_available_items
+    inv = getattr(ctx.player, 'inventory', None)
+    monster = room_monster(ctx)
+    return [*(getattr(entry.item, 'name', '') for entry in (inv.entries() if inv is not None else [])),
+            *(name for name, _entry, _remove_fn in _room_available_items(ctx)),
+            *([monster.get('name', '')] if monster is not None else []),
+            *(getattr(other.player, 'name', '') for other in _room_players(ctx, exclude=ctx)),
+            *(ally.name for ally in owned_allies(ctx.player))]
+
+
 # SPUR.MISC3.S rd.plyr: "n2$ looks like a{n} {tier}" -- yn>1/2/4/6 thresholds.
 def _experience_tier(xp_level: int) -> str:
     word = 'a greenhorn'
@@ -590,6 +604,16 @@ class ExamineCommand(Command):
 
         target = ' '.join(positional).lower()
 
+        # Scenery with exactly this name comes first, as in LOOK.
+        from presence import current_area
+        area = current_area(ctx.client)
+        if not dark and not area:
+            from scenery import named_look_text
+            text = named_look_text(ctx, target)
+            if text is not None:
+                await ctx.send(text)
+                return CommandResult.ok()
+
         for entry in inv_entries:
             item  = entry.item
             iname = (getattr(item, 'name', '') or '').strip()
@@ -625,7 +649,7 @@ class ExamineCommand(Command):
 
         # Something in the room's own description that can change (scenery/).
         from scenery import look_text
-        text = look_text(ctx, target)
+        text = look_text(ctx, target) if not area else None
         if text is not None:
             await ctx.send(text)
             return CommandResult.ok()

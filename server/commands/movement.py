@@ -406,6 +406,12 @@ class MoveCommand(Command):
             if not dest and rt and ((direction == 'u' and rc == 1) or (direction == 'd' and rc == 2)):
                 dest = rt
             if dest and int(dest) == _BAR_ROOM and player_level == _BAR_LEVEL:
+                # This way doesn't go through Server._move(), which asks the
+                # scenery on every other one.
+                import scenery
+                if not await scenery.before_move(ctx, direction, level=player_level,
+                                                 room_no=int(room_no)):
+                    return CommandResult.ok()
                 if int(room_no) == _CHASM_ROOM:
                     await _climb_into_bar(ctx)
                     return CommandResult.ok()

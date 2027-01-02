@@ -22,6 +22,14 @@ async def take(ctx, target: str) -> bool:
     if raw is None:
         return False
     name, inv = raw['name'], getattr(ctx.player, 'inventory', None)
+    from commands.get import _cursed_penalty, _is_cursed
+    if _is_cursed(raw):
+        # as with a cursed item on the ground: it hurts, and it's gone
+        set_state(obj, action['become'], by=ctx.player.name)
+        await happened(ctx, action)
+        for line in _cursed_penalty(ctx.player, name, raw.get('price', 0)):
+            await ctx.send(line)
+        return True
     if inv is not None and inv.find(item_id=raw['number'], category=str(ItemCategory.ITEM)):
         await ctx.send(f'You already have the {name}.')
         return True
