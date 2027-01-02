@@ -1089,7 +1089,8 @@ class Server:
                 player  = getattr(getattr(client, 'ctx', None), 'player', None)
                 mk      = getattr(player, 'dead_monsters', []) if player else []
                 cm      = getattr(player, 'charmed_monsters', []) if player else []
-                fm      = getattr(player, 'fled_monsters', []) if player else []
+                from monsters import monster_has_fled
+                fled    = monster_has_fled(player, mon_num, level=level, room_no=room_no)
                 from spells.charm import charm_greeting_line
                 greeting = (charm_greeting_line(player, int(room_no), level)
                             if player else None)
@@ -1115,9 +1116,10 @@ class Server:
                     monster_and_seen += ['', f'The {name} {verb} around nostalgically..']
                 elif greeting is not None:
                     monster_and_seen += ['', greeting]
-                elif mon_num is not None and mon_num in fm:
+                elif fled:
                     # Monster fled this player's fight (loud weapon scared it
-                    # off) -- SPUR's md==2 "tracks" state.
+                    # off), or ran when they surprised it on the way in --
+                    # SPUR's md==2 "tracks" state.
                     monster_and_seen += ['', f'You see {name} tracks here.']
                 elif mon_num is not None and (
                         mon_num in mk
@@ -1151,7 +1153,7 @@ class Server:
                     should_show_riddle_hint, mark_riddle_hint_shown,
                 )
                 if (mon_num == _GOLLUM_MONSTER_NUMBER and mon_num not in mk
-                        and mon_num not in cm and player is not None
+                        and mon_num not in cm and not fled and player is not None
                         and not player.is_expert
                         and should_show_riddle_hint(player)):
                     hint_ctx = getattr(client, 'ctx', None)
@@ -1369,6 +1371,7 @@ class Server:
 
         self._leave_combat_on_move(ctx, room_no)
         ctx.player.slain_here = None    # a re_animates kill gets back up behind you
+        ctx.player.fled_here  = None    # and one you scared off comes back
 
         from spells.charm import try_charm_join_offer
         await try_charm_join_offer(ctx, level=level, room_no=room_no)
@@ -1564,6 +1567,7 @@ class Server:
         if message_number is not None:
             await send_message(ctx, message_number)
         ctx.player.slain_here = None    # see _move()
+        ctx.player.fled_here  = None
         ctx.player.map_level = target_level
         try:
             ctx.client.map_level = target_level
@@ -1694,6 +1698,7 @@ class Server:
         # Always level 1: room 1 of any other level isn't the entrance, and
         # its monsters are too much for somebody with 10 hit points.
         player.slain_here = None    # see _move()
+        player.fled_here  = None
         player.map_level  = 1
         ctx.client.map_level = 1
         player.map_room   = 1

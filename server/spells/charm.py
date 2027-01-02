@@ -105,8 +105,12 @@ async def try_charm_potion(ctx: 'GameContext') -> bool:
         await ctx.send('Charm what? There is no monster here!')
         return False
 
+    from monsters import monster_has_fled
     if (monster_no in getattr(player, 'dead_monsters', [])
-            or monster_no in getattr(player, 'charmed_monsters', [])):
+            or monster_no in getattr(player, 'charmed_monsters', [])
+            or monster_has_fled(player, monster_no,
+                                level=getattr(ctx.player, 'map_level', 1) or 1,
+                                room_no=getattr(ctx.client, 'room', None))):
         await ctx.send('Charm what? There is no monster here!')
         return False
 

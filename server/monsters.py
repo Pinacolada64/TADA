@@ -125,6 +125,28 @@ def monster_is_alive(monster: dict, player=None) -> bool:
     return True
 
 
+def monster_has_fled(player, monster_no, *, level, room_no) -> bool:
+    """True if *player* should only find tracks where *monster_no* was
+    (SPUR's md==2 state). Two ways to get there:
+
+      - player.fled_monsters: a loud weapon scared it off mid-fight, for good
+        (combat/engine.py's _record_flee()).
+      - player.fled_here: it ran the moment the player surprised it
+        (encounters/monster.py's _try_surprise()). It's only gone until the
+        player leaves the room, as in SPUR, where rd.mons resets md=0 and
+        reads the monster in again on every room entry.
+    """
+    if monster_no is None or player is None:
+        return False
+    if monster_no in (getattr(player, 'fled_monsters', None) or []):
+        return True
+    try:
+        here = (int(level), int(room_no), monster_no)
+    except (TypeError, ValueError):
+        return False
+    return getattr(player, 'fled_here', None) == here
+
+
 def monster_display_name(monster: dict, capitalize: bool = False) -> str:
     """Return a monster's name with its leading article, honoring no_article.
 

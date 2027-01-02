@@ -577,6 +577,14 @@ class Player:
         # to dead_monsters) dead for the rest of the visit. Session-only.
         self.slain_here = None
 
+        # (level, room_no, monster_number) of a monster that ran away when
+        # this player surprised it, while they're still in that room -- set
+        # by encounters/monster.py's _try_surprise(), cleared in the same
+        # places as slain_here. Unlike fled_monsters, the monster is back the
+        # next time they walk in (see monsters.monster_has_fled()).
+        # Session-only.
+        self.fled_here = None
+
         # flag whether a save is required:
         self.unsaved_changes: bool = False
 
@@ -1154,7 +1162,7 @@ class Player:
                              'pending_pages',
                              'pending_duel_challenge', 'active_duel', '_weapons_data',
                              'guild_following', 'carried_followers', 'pending_engage',
-                             'slain_here', 'lit_light'}
+                             'slain_here', 'fled_here', 'lit_light'}
             data_out = {k: v for k, v in self.__dict__.items() if k not in _SESSION_ONLY}
             data_out['party'] = self.party.to_json()
             from inventory import Inventory

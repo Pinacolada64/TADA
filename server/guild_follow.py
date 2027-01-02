@@ -382,6 +382,7 @@ def relocate_followers(ctx, group: MovingGroup, *, from_room: int,
         # follower if they walk back in on their own (see
         # combat.engine.monster_gone_for()).
         fplayer.slain_here = None
+        fplayer.fled_here = None    # likewise for one that ran from them
         mark_visited(fplayer, int(to_level), int(to_room))
 
 
