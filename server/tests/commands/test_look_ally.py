@@ -25,6 +25,7 @@ class _FakeCtx:
     def __init__(self, player):
         self.player = player
         self.client = _FakeClient()
+        self.server = None
         self.sent: list = []
 
     async def send(self, *args):

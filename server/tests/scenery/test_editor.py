@@ -245,9 +245,10 @@ class TestHelp(EditorCase):
             await self.play('?', '', 'r', '?', '', '2', '?', '', '5', '?', '', '4', '?', '',
                             '', '', '', '1', '6', '4', '?', '', '', '', '', '')
         self.assertEqual(len(set(seen)), 8, seen)
-        # the staff manual uses the same names, apart from one line that
-        # isn't in these menus, because nothing here gives an item
-        self.assertEqual({label for label, _ in manual - in_menus}, {'Gives item'})
+        # the staff manual uses the same names, apart from the
+        # lines that only something to get or to pull has
+        self.assertEqual({label for label, _ in manual - in_menus},
+                         {'Gives item', 'Seen elsewhere'})
 
     async def test_an_object_in_plain_words(self):
         ctx = await self.play('r', '@planks', 'e', '', '', '', '')
@@ -261,6 +262,13 @@ class TestHelp(EditorCase):
         self.assertIn('Nothing changes it, so it stays like this.', ctx.text)
         ctx = await self.play('a', '@1/38 skeleton', 'e', '', '', '')
         self.assertIn('then they get #174 iron key and it turns "empty".', ctx.text)
+        ctx = await self.play('a', '@1/58 panel', 'e', '', '', '')
+        self.assertIn('If a player types "pull lever", then it turns "on" and the other rooms '
+                      'with this object see something too.', ctx.text)
+
+    async def test_something_to_pull_has_a_line_for_the_other_rooms(self):
+        ctx = await self.play('a', '@1/58 panel', '6', '4', '', '', '', '')
+        self.assertIn('Seen elsewhere', ctx.text)
 
 
 class TestFileText(unittest.TestCase):

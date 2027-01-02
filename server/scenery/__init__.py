@@ -15,6 +15,7 @@ An object's state belongs to the world, not to a player: planks broken by
 one player are broken for everyone.
 """
 from scenery.data import SceneryObject, load_scenery
-from scenery.rules import before_move, describe, describe_dark, look_text
+from scenery.rules import before_move, describe, describe_dark, look_text, named_look_text
 
-__all__ = ['SceneryObject', 'before_move', 'describe', 'describe_dark', 'load_scenery', 'look_text']
+__all__ = ['SceneryObject', 'before_move', 'describe', 'describe_dark', 'load_scenery', 'look_text',
+           'named_look_text']

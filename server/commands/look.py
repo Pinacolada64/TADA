@@ -78,15 +78,24 @@ class LookCommand(Command):
             await ctx.send_room(f'{name} examines {reflexive}.', exclude_self=True)
             return CommandResult.ok()
 
-        # Search the player's own party for a matching ally.
+        # Scenery with exactly this name, before anything that only has it as
+        # part of a longer one: LOOK SAND is the sand, not the sand crab.
         from bar.allies import owned_allies
+        from light import too_dark
+        if not area and not too_dark(ctx):
+            from scenery import named_look_text
+            text = named_look_text(ctx, target)
+            if text is not None:
+                await ctx.send(text)
+                return CommandResult.ok()
+
+        # Search the player's own party for a matching ally.
         for ally in owned_allies(ctx.player):
             if target in ally.name.lower():
                 await self._describe_ally(ctx, ally)
                 return CommandResult.ok()
 
         # In the dark, only what they're carrying (light.py).
-        from light import too_dark
         if not area and too_dark(ctx):
             inv = getattr(ctx.player, 'inventory', None)
             for entry in inv.entries() if inv is not None else []:

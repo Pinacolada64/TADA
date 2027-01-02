@@ -22,7 +22,7 @@ HELP = {
     'look':     'What LOOK and EXAMINE say. Without it, they show the room line.',
     'dark':     'In a dark room, what a player without a light feels or hears.',
     'on':       'What happens when a player leaves the room a certain way.',
-    'do':       'Something a player can do to the object, such as "get key".',
+    'do':       'Something a player can do to the object, such as "get key" or "pull lever".',
     'mend':     'Changes the object by itself after a number of hours.',
     'chance':   'How often this happens, from 1 to 100. 100 is always.',
     'say':      'What the player sees.',
@@ -34,6 +34,7 @@ HELP = {
                 'such as a rope that is tied.',
     'fly_past': 'Yes means a Pixie who flies misses all this.',
     'gives':    'The item the player ends up with.',
+    'elsewhere': 'What players see in the other rooms with this object in them.',
     # the other choices
     'guide':       'Explains this menu. h on its own does the same.',
     'this_room':   'Shows the objects in the room your character is standing in.',
@@ -75,6 +76,7 @@ MENU_LINES = [
         'Remove this state': 'remove'}),
     ('A rule', {
         'Gives item': 'gives', 'Player sees': 'say', 'Others see': 'others',
+        'Seen elsewhere': 'elsewhere',
         'Changes to': 'become', 'Chance': 'chance', 'Damage': 'damage',
         'Stops player': 'stop', 'Can fly past': 'fly_past', 'Skipped while': 'unless',
         'Remove this': 'remove'}),
@@ -152,7 +154,8 @@ GUIDES = {
         '- |heading|Going somewhere|reset|: "if a player leaves this way, then...". It can '
         'hurt, stop them, or change the object.',
         '- |heading|Something players can do|reset|: "if a player types GET KEY, then...". '
-        'There are only a few of these so far, and the editor lists them.',
+        'It can be "get" or "pull" and one word, such as PULL LEVER, and a few others that '
+        'the editor lists.',
         '- |heading|Changes alone|reset|: the object changes by itself after some hours, such '
         'as a broken branch that grows back.',
         '',
@@ -176,6 +179,9 @@ GUIDES = {
         'Write what the player sees, and what the others in the room see. "Changes to" is the '
         'state the object is in afterwards: when somebody takes a key, a full hand becomes an '
         'empty one.',
+        '',
+        'For something they pull, "Seen elsewhere" is for the other rooms the object is in. '
+        'Pull a lever in one room, and a lift starts to hum in another.',
     ],
 }
 

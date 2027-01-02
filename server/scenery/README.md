@@ -94,7 +94,8 @@ has the same `say`, `others` and `become` as a rule under `on`.
 | `shoot rope up`, or any other direction | An Archer with a rope, a readied bow and a loaded arrow |
 | `tie rope` | Anyone with a rope |
 | `get rope` | The player who put the rope there |
-| `get key`, or `get` and any other word | Anyone who can see it. They also get an item: `"gives": 174` is that item's number in `objects.json` |
+| `get key`, or `get` and any other word | Anyone who can see it. They also get an item: `"gives": 174` is that item's number in `objects.json`. A cursed item hurts them instead, the same as one lying on the ground |
+| `pull lever`, or `pull` and any other word | Anyone who can see it. `"elsewhere"` is what players see in the other rooms that share the object |
 
 A state with no `room` and no `look` can't be seen. That's how the oak's
 rope starts out: its first state, `none`, only says where a rope could go.
@@ -113,6 +114,10 @@ tree (room 252). Room 252's planks have `"same_as": "5/planks"`, so when
 one end breaks, so does the other. The second room has its own text and
 rules, uses the same state names, and can leave out any state it has
 nothing to say about. `mend` belongs with the first object.
+
+One room can also work something in another. The mine's control panel (room
+58 in `level_1.json`) is `on` or `off`, and the lifts in rooms 70 and 84 have
+`"same_as": "58/panel"`, so pulling the lever starts them both.
 
 ## Checking your work
 

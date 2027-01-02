@@ -23,6 +23,7 @@ from scenery.editor_help import GUIDES, HELP, state_names
 from scenery.file_text import file_text
 from tada_utilities import input_yes_no
 
+
 class SceneryEdit:
     """The copies of the scenery files, and changes that touch several
     places in them at once."""
@@ -307,6 +308,8 @@ async def _edit_rule(ctx, edit: SceneryEdit, level: int, room_no: int, obj: dict
                                    dot_leader_handler=short(ctx, _item_name(ctx, rule.get('gives')))))
         menu.add_item(_text_item(ctx, 'Player sees', rule, 'say'))
         menu.add_item(_text_item(ctx, 'Others see', rule, 'others'))
+        if data.is_pull(name):
+            menu.add_item(_text_item(ctx, 'Seen elsewhere', rule, 'elsewhere'))
         menu.add_item(_become_item(ctx, rule, states, can_clear=kind == 'on'))
         if kind == 'on':
             low, high = rule.get('damage', (0, 0))
@@ -372,11 +375,12 @@ async def _edit_state(ctx, edit: SceneryEdit, level: int, room_no: int, obj: dic
     async def add_action(ctx):
         known = sorted(data.ACTIONS)
         raw = await ctx.prompt('Action', preamble_lines=[
-            f'Players can "get" and one word, such as "get key", or: {", ".join(known)}.'])
+            f'Players can "get" or "pull" and one word, such as "get key" or "pull lever", '
+            f'or: {", ".join(known)}.'])
         action = ' '.join((raw or '').lower().split())
         if not action:
             return
-        if action not in data.ACTIONS and not data.is_take(action):
+        if action not in data.ACTIONS and not data.is_take(action) and not data.is_pull(action):
             await ctx.send(f'Players can\'t "{literal(action)}" yet. New actions need Python code.')
             return
         actions = obj['states'][name].get('do', {})
@@ -553,6 +557,8 @@ def _in_words(ctx, rule: dict) -> str:
         parts.append("they can't go that way")
     if rule.get('become'):
         parts.append(f'it turns "{rule["become"]}"')
+    if rule.get('elsewhere'):
+        parts.append('the other rooms with this object see something too')
     if not parts:
         parts.append('they only see some text' if rule.get('say') else 'nothing happens yet')
     text = ', '.join(parts[:-1]) + (' and ' if len(parts) > 1 else '') + parts[-1]

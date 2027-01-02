@@ -17,7 +17,7 @@ _ORDER = {word: place for place, word in enumerate((
     # a state
     'dark', 'room', 'look', 'on', 'do',
     # a rule or an action
-    'gives', 'fly_past', 'unless', 'chance', 'say', 'others', 'damage', 'stop', 'become',
+    'gives', 'fly_past', 'unless', 'chance', 'say', 'others', 'elsewhere', 'damage', 'stop', 'become',
     # a state again
     'mend'))}
 _ONE_LINE = ('unless', 'mend')
