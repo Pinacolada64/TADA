@@ -93,7 +93,7 @@ has the same `say`, `others` and `become` as a rule under `on`.
 | `shoot rope up`, or any other direction | An Archer with a rope, a readied bow and a loaded arrow |
 | `tie rope` | Anyone with a rope |
 | `get rope` | The player who put the rope there |
-| `get key`, or `get` and any other word | Anyone who can see it. They also get an item: `"gives": 174` is that item's number in `objects.json` |
+| `get key`, or `get` and any other word | Anyone who can see it. They also get an item: `"gives": 174` is that item's number in `objects.json`. A cursed item hurts them instead, the same as one lying on the ground |
 
 A state with no `room` and no `look` can't be seen. That's how the oak's
 rope starts out: its first state, `none`, only says where a rope could go.

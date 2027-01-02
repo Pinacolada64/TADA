@@ -59,6 +59,17 @@ def look_text(ctx, target: str) -> str | None:
     return None
 
 
+def named_look_text(ctx, target: str) -> str | None:
+    """look_text(), for LOOK and EXAMINE to try before they search for part
+    of a name: "sand" is the sand here, and not the sand crab. None if
+    something else here has *target* as its whole name."""
+    from commands.examine import names_here
+    text = look_text(ctx, target)
+    if text is not None and any(target == (name or '').strip().lower() for name in names_here(ctx)):
+        return None
+    return text
+
+
 def _hurt(someone, damage: list[int]) -> int:
     """Take a random amount of hit points off a player or an ally; return
     how many. Never the last one: scenery can hurt you, but not kill you."""

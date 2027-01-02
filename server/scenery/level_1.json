@@ -128,5 +128,1172 @@
         }
       }
     }
+  ],
+  "1": [
+    {
+      "name": "store",
+      "words": ["store", "entrance", "store entrance"],
+      "states": {
+        "here": {
+          "look": "The step is worn hollow in the middle. Business must be good."
+        }
+      }
+    },
+    {
+      "name": "passage",
+      "words": ["passage", "market"],
+      "states": {
+        "here": {
+          "look": "Stairs lead down toward lamplight, and the sound of somebody haggling."
+        }
+      }
+    }
+  ],
+  "6": [
+    {
+      "name": "sand",
+      "words": ["sand"],
+      "states": {
+        "here": {
+          "look": "Fine, white and far too hot to stand on. Something has left sideways tracks in it.",
+          "on": {
+            "east": {
+              "chance": 50,
+              "say": "You hop across the hot sand, saying \"ow\" every other step.",
+              "others": "{name} hops across the hot sand."
+            },
+            "south": {
+              "chance": 50,
+              "say": "You hop across the hot sand, saying \"ow\" every other step.",
+              "others": "{name} hops across the hot sand."
+            }
+          }
+        }
+      }
+    }
+  ],
+  "8": [
+    {
+      "name": "cacti",
+      "words": ["cacti", "cactus"],
+      "states": {
+        "here": {
+          "look": "Brown, brittle, and still sharp. It takes a lot of heat to kill a cactus."
+        }
+      }
+    },
+    {
+      "name": "walls",
+      "words": ["walls", "wall", "soot"],
+      "states": {
+        "here": {
+          "look": "You run a finger along the wall. Now you have a black finger."
+        }
+      }
+    },
+    {
+      "name": "crevice",
+      "words": ["crevice", "lava"],
+      "states": {
+        "here": {
+          "look": "It glows orange, a long way down. A bubble rises, thinks about it, and pops."
+        }
+      }
+    }
+  ],
+  "10": [
+    {
+      "name": "clouds",
+      "words": ["clouds", "cloud", "sky"],
+      "states": {
+        "here": {
+          "look": "They're low, dark and in no hurry. You didn't know it could cloud over underground."
+        }
+      }
+    }
+  ],
+  "13": [
+    {
+      "name": "cavern",
+      "words": ["cavern", "entrance", "cavern entrance"],
+      "states": {
+        "here": {
+          "look": "The mouth of the cavern is wide enough for a wagon. The scratches on both sides suggest that something wider has been through."
+        }
+      }
+    }
+  ],
+  "14": [
+    {
+      "name": "graves",
+      "words": ["graves", "grave", "ground", "burial ground"],
+      "states": {
+        "here": {
+          "look": "Low mounds in neat rows, each with a flat stone at its head. Somebody still sweeps here."
+        }
+      }
+    },
+    {
+      "name": "remains",
+      "words": ["remains", "bones", "inhabitants"],
+      "states": {
+        "here": {
+          "look": "The ones who lie here were buried with care. You get the feeling they'd like to keep everything they were buried with."
+        }
+      }
+    }
+  ],
+  "15": [
+    {
+      "name": "message",
+      "words": ["message", "writing", "paint", "graffiti"],
+      "states": {
+        "here": {
+          "look": "The paint has run a little. It says \"SSSWWN\", whatever that means. Somebody thought it was worth a whole can."
+        }
+      }
+    },
+    {
+      "name": "wall",
+      "words": ["wall", "walls"],
+      "states": {
+        "here": {
+          "look": "Smooth, curved rock. Your own footsteps come back to you from it, slightly late."
+        }
+      }
+    }
+  ],
+  "16": [
+    {
+      "name": "markings",
+      "words": ["markings", "marking", "writing", "walls", "wall"],
+      "states": {
+        "here": {
+          "look": "Rows of little figures, cut deep into the rock. They hunt, they feast, and in the last row they all seem to be running."
+        }
+      }
+    }
+  ],
+  "17": [
+    {
+      "name": "light",
+      "words": ["light", "glimmer", "exit"],
+      "states": {
+        "here": {
+          "look": "It's faint and gray, but it's daylight, or something that has practiced being daylight."
+        }
+      }
+    }
+  ],
+  "18": [
+    {
+      "name": "bats",
+      "words": ["bats", "bat"],
+      "states": {
+        "here": {
+          "look": "They pour out of the cave, wheel around once, and pour back in. Not one of them bumps into another.",
+          "on": {
+            "north": {
+              "chance": 25,
+              "say": "A bat swoops past your ear, close enough to part your hair.",
+              "others": "A bat swoops at {name}, and misses."
+            },
+            "south": {
+              "chance": 25,
+              "say": "A bat swoops past your ear, close enough to part your hair.",
+              "others": "A bat swoops at {name}, and misses."
+            },
+            "west": {
+              "chance": 25,
+              "say": "A bat swoops past your ear, close enough to part your hair.",
+              "others": "A bat swoops at {name}, and misses."
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "cave",
+      "words": ["cave", "cavern", "entrance"],
+      "states": {
+        "here": {
+          "look": "It's dark in there, and it breathes: warm air out, cool air in."
+        }
+      }
+    }
+  ],
+  "20": [
+    {
+      "name": "lava",
+      "words": ["lava", "molten lava"],
+      "states": {
+        "here": {
+          "look": "It creeps along, black on top and bright red in the cracks. The path between the streams is narrow, and warm through your boots."
+        }
+      }
+    }
+  ],
+  "21": [
+    {
+      "name": "fumes",
+      "words": ["fumes", "sulphur", "sulfur", "gas"],
+      "states": {
+        "here": {
+          "look": "A yellow haze, rising from cracks in the floor. It smells like the egg that finished off all the other eggs."
+        }
+      }
+    }
+  ],
+  "22": [
+    {
+      "name": "sticker",
+      "words": ["sticker", "mr. yuk", "mr yuk", "yuk"],
+      "states": {
+        "here": {
+          "look": "A round green face with its tongue stuck out. It's at eye level, so somebody must have had trouble finding the way out."
+        }
+      }
+    },
+    {
+      "name": "glass",
+      "words": ["glass", "walls", "wall", "glass walls"],
+      "states": {
+        "here": {
+          "look": "You can see yourself in it, and another you behind that one. There are nose prints all over it.",
+          "on": {
+            "north": {
+              "chance": 25,
+              "say": "You walk straight into the glass. The opening was a step to the left.",
+              "others": "{name} walks straight into the glass."
+            },
+            "south": {
+              "chance": 25,
+              "say": "You walk straight into the glass. The opening was a step to the left.",
+              "others": "{name} walks straight into the glass."
+            },
+            "east": {
+              "chance": 25,
+              "say": "You walk straight into the glass. The opening was a step to the left.",
+              "others": "{name} walks straight into the glass."
+            },
+            "west": {
+              "chance": 25,
+              "say": "You walk straight into the glass. The opening was a step to the left.",
+              "others": "{name} walks straight into the glass."
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "opening",
+      "words": ["opening", "open place", "entrance"],
+      "states": {
+        "here": {
+          "look": "It's the one piece of glass that isn't there. The sticker marks the spot."
+        }
+      }
+    }
+  ],
+  "23": [
+    {
+      "name": "sign",
+      "words": ["sign", "faded sign"],
+      "states": {
+        "here": {
+          "look": "Most of the paint has flaked off. You can still read \"Fo- a go-d t-me g- SSSSSENNEN\"."
+        }
+      }
+    },
+    {
+      "name": "path",
+      "words": ["path", "paths", "intersection", "junction"],
+      "states": {
+        "here": {
+          "look": "Worn smooth by boots, paws, and something that drags its tail."
+        }
+      }
+    }
+  ],
+  "27": [
+    {
+      "name": "echo",
+      "words": ["echo", "bar"],
+      "states": {
+        "here": {
+          "look": "You lean in and listen. ...bar...bar... It doesn't sound quite like an echo. It sounds like a suggestion."
+        }
+      }
+    },
+    {
+      "name": "well",
+      "words": ["well", "cavern well"],
+      "states": {
+        "here": {
+          "look": "You can't see the water, or any sign that there is some. Sounds fall in, and come back changed."
+        }
+      }
+    }
+  ],
+  "30": [
+    {
+      "name": "trees",
+      "words": ["trees", "tree", "forest", "wood", "woods", "branches", "leaves", "roots"],
+      "states": {
+        "here": {
+          "look": "The first trees stand well apart, like people waiting to be introduced. Further in, they close ranks."
+        }
+      }
+    }
+  ],
+  "32": [
+    {
+      "name": "ash",
+      "words": ["ash", "volcanic ash", "floor"],
+      "states": {
+        "here": {
+          "look": "Gray, soft, and deeper than your knees. There are footprints in it that stop halfway across.",
+          "on": {
+            "north": {
+              "say": "You wade out through the ash, and a gray cloud follows you.",
+              "others": "{name} wades off through the ash, and everyone left behind starts coughing."
+            },
+            "east": {
+              "say": "You wade out through the ash, and a gray cloud follows you.",
+              "others": "{name} wades off through the ash, and everyone left behind starts coughing."
+            }
+          }
+        }
+      }
+    }
+  ],
+  "33": [
+    {
+      "name": "mine",
+      "words": ["mine", "entrance", "coal mine", "timbers"],
+      "states": {
+        "here": {
+          "look": "Thick timbers hold up the roof. Somebody has carved \"last one out, blow out the lamp\" into one of them."
+        }
+      }
+    }
+  ],
+  "34": [
+    {
+      "name": "desk",
+      "words": ["desk", "table"],
+      "states": {
+        "here": {
+          "look": "A plain wooden desk. The dust on it has been disturbed by a great many sleeves."
+        }
+      }
+    },
+    {
+      "name": "note",
+      "words": ["note"],
+      "states": {
+        "here": {
+          "look": "It says \"BEWARE! All who read must work to come back!\" It's underlined twice."
+        }
+      }
+    }
+  ],
+  "35": [
+    {
+      "name": "rocks",
+      "words": ["rocks", "rock", "igneous rocks"],
+      "states": {
+        "here": {
+          "look": "Black, glassy and full of bubbles. They were lava once, and some are still warm."
+        }
+      }
+    }
+  ],
+  "37": [
+    {
+      "name": "sign",
+      "words": ["sign", "wall"],
+      "states": {
+        "here": {
+          "look": "\"Wall Bar & Grill.\" Under it, somebody has scratched \"the grill is broken\"."
+        }
+      }
+    },
+    {
+      "name": "smoke",
+      "words": ["smoke", "bar", "doorway", "door"],
+      "states": {
+        "here": {
+          "look": "You can make out tables, some hunched shoulders, and not much else. It smells of spilled beer."
+        }
+      }
+    }
+  ],
+  "40": [
+    {
+      "name": "mark",
+      "words": ["mark", "mark of the sword", "sword mark", "symbol"],
+      "states": {
+        "here": {
+          "look": "A great sword, cut into the rock with more patience than skill. It belongs to the guild of the Sword, and so does this peak."
+        }
+      }
+    },
+    {
+      "name": "rock",
+      "words": ["rock", "peak"],
+      "states": {
+        "here": {
+          "look": "Bare and windswept. The Mark of the Sword is carved across the flattest face of it."
+        }
+      }
+    },
+    {
+      "name": "forest",
+      "words": ["forest", "view", "trees"],
+      "states": {
+        "here": {
+          "look": "Treetops, as far down as you can see. Now and then, something large shakes one of them."
+        }
+      }
+    }
+  ],
+  "41": [
+    {
+      "name": "trees",
+      "words": ["trees", "tree", "forest", "wood", "woods", "branches", "leaves", "roots"],
+      "states": {
+        "here": {
+          "look": "The trunks are pale, and wider than you can reach around. They've never seen the sun, and they've grown tall looking for it."
+        }
+      }
+    }
+  ],
+  "42": [
+    {
+      "name": "trees",
+      "words": ["trees", "tree", "forest", "wood", "woods", "branches", "leaves", "roots"],
+      "states": {
+        "here": {
+          "look": "The branches have knotted together overhead. Drops of water fall from them, one at a time, always just behind you."
+        }
+      }
+    }
+  ],
+  "43": [
+    {
+      "name": "trees",
+      "words": ["trees", "tree", "forest", "wood", "woods", "branches", "leaves", "roots"],
+      "states": {
+        "here": {
+          "look": "Moss hangs from the branches in long gray beards. The roots make good seats, if you don't mind that they're warm."
+        }
+      }
+    }
+  ],
+  "45": [
+    {
+      "name": "sun",
+      "words": ["sun", "light", "sunlight", "sunbeam"],
+      "states": {
+        "here": {
+          "look": "One bright beam, falling a very long way to reach you. Dust drifts through it."
+        }
+      }
+    },
+    {
+      "name": "shaft",
+      "words": ["shaft", "mine shaft"],
+      "states": {
+        "here": {
+          "look": "Narrow, straight and far too smooth to climb. At the top is a patch of blue about as big as a coin."
+        }
+      }
+    }
+  ],
+  "46": [
+    {
+      "name": "mark",
+      "words": ["mark", "mark of the claw", "claw mark", "symbol", "wall"],
+      "states": {
+        "here": {
+          "look": "Four long slashes, each as deep as your finger. It belongs to the guild of the Claw, in case anyone wondered."
+        }
+      }
+    },
+    {
+      "name": "supplies",
+      "words": ["supplies", "shelves"],
+      "states": {
+        "here": {
+          "look": "The shelves are still here, and the labels: LAMP OIL, ROPE, BEANS. The supplies aren't."
+        }
+      }
+    }
+  ],
+  "47": [
+    {
+      "name": "blue gem",
+      "words": ["blue gem", "gem"],
+      "states": {
+        "loose": {
+          "room": "One blue gem sits loose in its setting.",
+          "look": "It wobbles when you touch it. It also gives you a headache, and the scratches around it look like the work of somebody putting it back.",
+          "do": {
+            "get gem": {
+              "gives": 47,
+              "say": "You work the blue gem loose, and it pops out into your hand.",
+              "others": "{name} pries a blue gem out of the wall.",
+              "become": "gone"
+            }
+          }
+        },
+        "gone": {
+          "mend": { "hours": 24, "become": "loose" }
+        }
+      }
+    },
+    {
+      "name": "gems",
+      "words": ["gems", "jewels", "rubies", "ruby", "walls", "wall", "gem"],
+      "states": {
+        "here": {
+          "look": "Rubies, mostly, set so close together that the walls look wet. They don't come out. You're not the first to try."
+        }
+      }
+    }
+  ],
+  "49": [
+    {
+      "name": "minerals",
+      "words": ["minerals", "mineral", "mineral deposits", "deposits"],
+      "states": {
+        "here": {
+          "look": "Bands of green, rust and white run through the rock, like a very old cake."
+        }
+      }
+    },
+    {
+      "name": "door",
+      "words": ["door", "strange door"],
+      "states": {
+        "here": {
+          "look": "It has a brass handle, a boot mark at the bottom, and no business being in a cave. You can hear voices behind it.",
+          "on": {
+            "north": {
+              "say": "The door creaks open, and a cloud of smoke rolls out to meet you.",
+              "others": "The strange door creaks open, and smoke rolls out around {name}."
+            }
+          }
+        }
+      }
+    }
+  ],
+  "50": [
+    {
+      "name": "stalactites",
+      "words": ["stalactites", "stalactite", "ceiling"],
+      "states": {
+        "hanging": {
+          "look": "They hang overhead like teeth, and drip. One of them has a crack running through it.",
+          "on": {
+            "east": {
+              "chance": 15,
+              "say": "There's a crack overhead. You jump, and a stalactite smashes on the spot where you were standing.",
+              "others": "A stalactite drops from the ceiling, and just misses {name}!",
+              "become": "fallen"
+            },
+            "west": {
+              "chance": 15,
+              "say": "There's a crack overhead. You jump, and a stalactite smashes on the spot where you were standing.",
+              "others": "A stalactite drops from the ceiling, and just misses {name}!",
+              "become": "fallen"
+            }
+          }
+        },
+        "fallen": {
+          "room": "A broken stalactite lies in pieces on the floor.",
+          "look": "One has come down, and left a pale stump on the ceiling. The others are still up there, for now.",
+          "mend": { "hours": 12, "become": "hanging" }
+        }
+      }
+    }
+  ],
+  "51": [
+    {
+      "name": "stalagmites",
+      "words": ["stalagmites", "stalagmite", "floor"],
+      "states": {
+        "here": {
+          "look": "Some of them are taller than you. They grow an inch in a hundred years, so they have been here longer than the rent has been due."
+        }
+      }
+    }
+  ],
+  "52": [
+    {
+      "name": "trees",
+      "words": ["trees", "tree", "forest", "wood", "woods", "branches", "leaves", "roots"],
+      "states": {
+        "here": {
+          "look": "The first trees stand well apart, like people waiting to be introduced. Further in, they close ranks."
+        }
+      }
+    }
+  ],
+  "53": [
+    {
+      "name": "trees",
+      "words": ["trees", "tree", "forest", "wood", "woods", "branches", "leaves", "roots"],
+      "states": {
+        "here": {
+          "look": "The trunks are pale, and wider than you can reach around. They've never seen the sun, and they've grown tall looking for it."
+        }
+      }
+    }
+  ],
+  "54": [
+    {
+      "name": "trees",
+      "words": ["trees", "tree", "forest", "wood", "woods", "branches", "leaves", "roots"],
+      "states": {
+        "here": {
+          "look": "The branches have knotted together overhead. Drops of water fall from them, one at a time, always just behind you."
+        }
+      }
+    }
+  ],
+  "55": [
+    {
+      "name": "trees",
+      "words": ["trees", "tree", "forest", "wood", "woods", "branches", "leaves", "roots"],
+      "states": {
+        "here": {
+          "look": "Moss hangs from the branches in long gray beards. The roots make good seats, if you don't mind that they're warm."
+        }
+      }
+    }
+  ],
+  "57": [
+    {
+      "name": "tunnel",
+      "words": ["tunnel", "tracks"],
+      "states": {
+        "here": {
+          "look": "Two rusty rails run down the middle, and there are pick marks on the walls. Nobody has pushed a cart through here in years."
+        }
+      }
+    }
+  ],
+  "58": [
+    {
+      "name": "panel",
+      "words": ["panel", "control panel", "controls", "wall"],
+      "states": {
+        "here": {
+          "look": "Rows of brass dials, all at zero, and a big lever with a tag on it. The tag says \"NOT THIS ONE\"."
+        }
+      }
+    }
+  ],
+  "59": [
+    {
+      "name": "wind",
+      "words": ["wind", "breeze", "draft"],
+      "states": {
+        "here": {
+          "look": "You can't see it, but you can see your breath. It comes from the south, and it smells of wet stone."
+        }
+      }
+    }
+  ],
+  "60": [
+    {
+      "name": "bats",
+      "words": ["bats", "bat", "vampire bats"],
+      "states": {
+        "here": {
+          "look": "Small, leathery and very interested in your neck."
+        }
+      }
+    },
+    {
+      "name": "cavern",
+      "words": ["cavern", "opening"],
+      "states": {
+        "here": {
+          "look": "It opens up so high that you can't see the roof. The bats can."
+        }
+      }
+    }
+  ],
+  "65": [
+    {
+      "name": "trees",
+      "words": ["trees", "tree", "forest", "wood", "woods", "branches", "leaves", "roots"],
+      "states": {
+        "here": {
+          "look": "The trunks are pale, and wider than you can reach around. They've never seen the sun, and they've grown tall looking for it."
+        }
+      }
+    }
+  ],
+  "66": [
+    {
+      "name": "trees",
+      "words": ["trees", "tree", "forest", "wood", "woods", "branches", "leaves", "roots"],
+      "states": {
+        "here": {
+          "look": "The branches have knotted together overhead. Drops of water fall from them, one at a time, always just behind you."
+        }
+      }
+    }
+  ],
+  "67": [
+    {
+      "name": "trees",
+      "words": ["trees", "tree", "forest", "wood", "woods", "branches", "leaves", "roots"],
+      "states": {
+        "here": {
+          "look": "Moss hangs from the branches in long gray beards. The roots make good seats, if you don't mind that they're warm."
+        }
+      }
+    }
+  ],
+  "68": [
+    {
+      "name": "trees",
+      "words": ["trees", "tree", "forest", "wood", "woods", "branches", "leaves", "roots"],
+      "states": {
+        "here": {
+          "look": "The first trees stand well apart, like people waiting to be introduced. Further in, they close ranks."
+        }
+      }
+    }
+  ],
+  "69": [
+    {
+      "name": "dock",
+      "words": ["dock", "loading dock", "platform"],
+      "states": {
+        "here": {
+          "look": "A long wooden platform, black from end to end, with iron rings for tying up the wagons."
+        }
+      }
+    },
+    {
+      "name": "coal",
+      "words": ["coal", "coal dust", "dust"],
+      "states": {
+        "here": {
+          "look": "The coal is long gone. Its dust isn't, and now some of it is on you."
+        }
+      }
+    }
+  ],
+  "70": [
+    {
+      "name": "hole",
+      "words": ["hole", "pit"],
+      "states": {
+        "here": {
+          "look": "It drops straight down, and the smoke comes up out of it. You can't see a way to climb in from here."
+        }
+      }
+    },
+    {
+      "name": "smoke",
+      "words": ["smoke"],
+      "states": {
+        "here": {
+          "look": "Thin and gray, and it stings your eyes. Something down there is burning, or has been."
+        }
+      }
+    }
+  ],
+  "71": [
+    {
+      "name": "ledge",
+      "words": ["ledge", "top ledge"],
+      "states": {
+        "here": {
+          "look": "Just wide enough for two people who like each other. The edge is crumbling."
+        }
+      }
+    },
+    {
+      "name": "shaft",
+      "words": ["shaft", "mine shaft"],
+      "states": {
+        "here": {
+          "look": "You drop in a pebble, and count. You get bored before it lands."
+        }
+      }
+    }
+  ],
+  "72": [
+    {
+      "name": "opening",
+      "words": ["opening", "small opening", "hole", "boards", "mine", "coal mine"],
+      "states": {
+        "here": {
+          "look": "Somebody boarded it up, and somebody else kicked the boards in. You can just squeeze through."
+        }
+      }
+    }
+  ],
+  "77": [
+    {
+      "name": "trees",
+      "words": ["trees", "tree", "forest", "wood", "woods", "branches", "leaves", "roots"],
+      "states": {
+        "here": {
+          "look": "The trunks are pale, and wider than you can reach around. They've never seen the sun, and they've grown tall looking for it."
+        }
+      }
+    }
+  ],
+  "78": [
+    {
+      "name": "trees",
+      "words": ["trees", "tree", "forest", "wood", "woods", "branches", "leaves", "roots"],
+      "states": {
+        "here": {
+          "look": "The branches have knotted together overhead. Drops of water fall from them, one at a time, always just behind you."
+        }
+      }
+    }
+  ],
+  "79": [
+    {
+      "name": "trees",
+      "words": ["trees", "tree", "forest", "wood", "woods", "branches", "leaves", "roots"],
+      "states": {
+        "here": {
+          "look": "Moss hangs from the branches in long gray beards. The roots make good seats, if you don't mind that they're warm."
+        }
+      }
+    }
+  ],
+  "80": [
+    {
+      "name": "entrance",
+      "words": ["entrance", "main entrance", "mine", "coal mine"],
+      "states": {
+        "here": {
+          "look": "A tall arch of soot-black stone. There's a row of hooks for lamps, and every one is empty."
+        }
+      }
+    }
+  ],
+  "81": [
+    {
+      "name": "exit",
+      "words": ["exit", "mine", "coal mine"],
+      "states": {
+        "here": {
+          "look": "Fresh air, more or less. Generations of miners have left black handprints around the way out."
+        }
+      }
+    }
+  ],
+  "82": [
+    {
+      "name": "tunnel",
+      "words": ["tunnel"],
+      "states": {
+        "here": {
+          "look": "The roof is low here, and the walls shine with damp. It runs on into the dark both ways."
+        }
+      }
+    }
+  ],
+  "83": [
+    {
+      "name": "shaft",
+      "words": ["shaft", "deep shaft"],
+      "states": {
+        "here": {
+          "look": "A square hole with a broken winch beside it. The bucket is gone, and so is most of the rope."
+        }
+      }
+    }
+  ],
+  "84": [
+    {
+      "name": "bones",
+      "words": ["bones", "bone", "miners", "workers"],
+      "states": {
+        "here": {
+          "look": "There are more of them than you first thought. One still has a hand on a pick."
+        }
+      }
+    },
+    {
+      "name": "corner",
+      "words": ["corner", "cave-in", "rocks", "rubble"],
+      "states": {
+        "here": {
+          "look": "A heap of fallen rock, packed solid. The scrapes are all on this side."
+        }
+      }
+    }
+  ],
+  "87": [
+    {
+      "name": "smell",
+      "words": ["smell"],
+      "states": {
+        "here": {
+          "look": "It's old flowers, candle wax, and the thing they were meant to cover up."
+        }
+      }
+    }
+  ],
+  "88": [
+    {
+      "name": "sign",
+      "words": ["sign", "handwriting", "writing"],
+      "states": {
+        "here": {
+          "look": "The letters are all different sizes. It says \"dO yOu wAnNa TrAvEl tO fAr aWay pLaCes? tHen gO eAsT!\""
+        }
+      }
+    }
+  ],
+  "89": [
+    {
+      "name": "symbol",
+      "words": ["symbol", "drawing"],
+      "states": {
+        "here": {
+          "look": "It's a spiral, and it points into the wall. Hold your hand near it and you feel a draft, which is odd for solid rock."
+        }
+      }
+    },
+    {
+      "name": "eastern wall",
+      "words": ["eastern wall", "east wall", "wall"],
+      "states": {
+        "here": {
+          "look": "It looks solid. The dust on the floor says otherwise: there are footprints going in, and none coming out."
+        }
+      }
+    }
+  ],
+  "90": [
+    {
+      "name": "gate",
+      "words": ["gate", "entrance"],
+      "states": {
+        "here": {
+          "look": "Two tall leaves of silver and iron, standing open. The silver is polished. The iron is scorched."
+        }
+      }
+    }
+  ],
+  "93": [
+    {
+      "name": "cabana",
+      "words": ["cabana"],
+      "states": {
+        "here": {
+          "look": "Striped canvas, bamboo poles and a faded sunshade. Somebody came here on vacation once, and meant it."
+        }
+      }
+    }
+  ],
+  "97": [
+    {
+      "name": "well",
+      "words": ["well", "deep well"],
+      "states": {
+        "here": {
+          "look": "A ring of mossy stone, worn into grooves by hundreds of years of rope."
+        }
+      }
+    },
+    {
+      "name": "water",
+      "words": ["water"],
+      "states": {
+        "here": {
+          "look": "It's a long way down, black and perfectly still. Your reflection looks up at you. It looks tired."
+        }
+      }
+    }
+  ],
+  "101": [
+    {
+      "name": "books",
+      "words": ["books", "book", "shelves"],
+      "states": {
+        "here": {
+          "look": "Histories, star charts, and a whole shelf on bees. Most of them fall to pieces when you touch them."
+        }
+      }
+    }
+  ],
+  "103": [
+    {
+      "name": "fireplace",
+      "words": ["fireplace", "hearth"],
+      "states": {
+        "here": {
+          "look": "It's big enough to stand in, and cold. The ashes have been raked into a neat pile."
+        }
+      }
+    },
+    {
+      "name": "torch",
+      "words": ["torch"],
+      "states": {
+        "lying": {
+          "room": "A torch lies beside the hearth.",
+          "look": "A stick with one end wrapped in tarry rags. It has never been lit.",
+          "do": {
+            "get torch": {
+              "gives": 171,
+              "say": "You pick up the torch. It leaves tar on your fingers.",
+              "others": "{name} picks up the torch from beside the hearth.",
+              "become": "taken"
+            }
+          }
+        },
+        "taken": {
+          "mend": { "hours": 12, "become": "lying" }
+        }
+      }
+    }
+  ],
+  "107": [
+    {
+      "name": "furnace",
+      "words": ["furnace"],
+      "states": {
+        "here": {
+          "look": "An iron giant with a door for a mouth. It's cold now, but the floor in front of it is still scorched."
+        }
+      }
+    }
+  ],
+  "108": [
+    {
+      "name": "boiler",
+      "words": ["boiler", "old boiler", "corner"],
+      "states": {
+        "here": {
+          "look": "It's as round as a barrel and covered in patches. The needle on its gauge points at the word \"RUN\"."
+        }
+      }
+    }
+  ],
+  "115": [
+    {
+      "name": "organ",
+      "words": ["organ", "pipe organ", "pipes", "pipe"],
+      "states": {
+        "here": {
+          "look": "The pipes climb the whole wall, from as thin as a flute to as wide as a barrel. The keys have yellowed, and the lowest one is worn down."
+        }
+      }
+    }
+  ],
+  "119": [
+    {
+      "name": "gas",
+      "words": ["gas", "vents", "pipes", "smell"],
+      "states": {
+        "here": {
+          "look": "You can't see it, but you can smell it. Old pipes run along the wall, and one of them is hissing very softly."
+        }
+      }
+    }
+  ],
+  "125": [
+    {
+      "name": "items",
+      "words": ["items", "stone items", "stone"],
+      "states": {
+        "here": {
+          "look": "A stone chair, a stone cup, a stone loaf with one stone bite out of it. The detail is wonderful. Too wonderful."
+        }
+      }
+    }
+  ],
+  "130": [
+    {
+      "name": "table",
+      "words": ["table", "small table"],
+      "states": {
+        "here": {
+          "look": "Round, and just big enough for a teapot and a scandal. Rings from a great many cups overlap on the top."
+        }
+      }
+    }
+  ],
+  "131": [
+    {
+      "name": "symbol",
+      "words": ["symbol", "strange symbol", "mark", "wall"],
+      "states": {
+        "here": {
+          "look": "A clenched fist, painted in something dark. This must be where the guild of the Fist meets."
+        }
+      }
+    }
+  ],
+  "138": [
+    {
+      "name": "sign",
+      "words": ["sign", "wall"],
+      "states": {
+        "here": {
+          "look": "Somebody has scratched most of it out, in a hurry. What's left says \"...The land of no return...\""
+        }
+      }
+    }
+  ],
+  "139": [
+    {
+      "name": "hole",
+      "words": ["hole", "roof"],
+      "states": {
+        "here": {
+          "look": "The edges are ragged, and the broken tiles are all outside. Whatever made it was on its way out."
+        }
+      }
+    },
+    {
+      "name": "sun",
+      "words": ["sun", "light", "sunlight"],
+      "states": {
+        "here": {
+          "look": "Warm, yellow and real. You stand in it for a moment, and nobody could blame you."
+        }
+      }
+    }
+  ],
+  "141": [
+    {
+      "name": "sign",
+      "words": ["sign", "neon sign", "neon"],
+      "states": {
+        "here": {
+          "look": "It buzzes, and one corner flickers. There's no cord. It reads: \"START TODAY! DON'T DELAY! TRAVEL FAR, BEYOND THE STARS, WIN THE GAME, ENJOY THE FAME!\""
+        }
+      }
+    }
+  ],
+  "142": [
+    {
+      "name": "garden",
+      "words": ["garden", "plants", "flowers", "weeds"],
+      "states": {
+        "here": {
+          "look": "The paths are still there, and so are the little name tags. Everything they named has gone to weeds."
+        }
+      }
+    }
   ]
 }
