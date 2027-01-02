@@ -20,13 +20,14 @@ _SCENERY_DIR = Path(__file__).parent
 DIRECTIONS = ('north', 'east', 'south', 'west', 'up', 'down')
 
 # What a "do" block can offer. The commands behind them are in rope.py. "get"
-# and any other word is something to pick up (take.py).
+# and any other word is something to pick up (take.py), and "pull" and any
+# other word is something to pull (pull.py).
 ACTIONS = {'tie rope', 'get rope', *(f'shoot rope {way}' for way in DIRECTIONS)}
 
 _OBJECT_KEYS = {'name', 'words', 'replaces', 'same_as', 'states'}
 _STATE_KEYS = {'room', 'look', 'dark', 'on', 'do', 'mend'}
 _RULE_KEYS = {'chance', 'say', 'others', 'damage', 'stop', 'become', 'fly_past', 'unless'}
-_ACTION_KEYS = {'say', 'others', 'become', 'gives'}
+_ACTION_KEYS = {'say', 'others', 'become', 'gives', 'elsewhere'}
 _MEND_KEYS = {'hours', 'become'}
 
 
@@ -101,9 +102,18 @@ def is_take(action: str) -> bool:
     return action.startswith('get ') and action != 'get rope' and len(action.split()) == 2
 
 
-def _check_action(what: str, action: dict, state_names, takes: bool) -> None:
+def is_pull(action: str) -> bool:
+    """True for "pull lever" and the like."""
+    return action.startswith('pull ') and len(action.split()) == 2
+
+
+def _check_action(what: str, action: dict, state_names, takes: bool, pulls: bool) -> None:
     _check_keys(what, action, _ACTION_KEYS)
-    _check_rule(what, {k: v for k, v in action.items() if k != 'gives'}, state_names)
+    _check_text(what, action, 'elsewhere')
+    _check_rule(what, {k: v for k, v in action.items() if k not in ('gives', 'elsewhere')},
+                state_names)
+    if 'elsewhere' in action and not pulls:
+        raise SceneryError(f'{what} can\'t use "elsewhere"')
     if takes != isinstance(action.get('gives'), int):
         raise SceneryError(f'{what}: "gives" must be an item number' if takes
                            else f'{what} can\'t use "gives"')
@@ -125,10 +135,11 @@ def _check_states(what: str, states: dict, state_names, room) -> None:
                 raise SceneryError(f'{where}: room #{room.number} has no exit {direction}')
             _check_rule(f'{where}, "{direction}"', rule, state_names)
         for action, rule in (state.get('do') or {}).items():
-            if action not in ACTIONS and not is_take(action):
+            if action not in ACTIONS and not is_take(action) and not is_pull(action):
                 raise SceneryError(f'{where}: players can\'t "{action}". They can: '
-                                   f'{", ".join(sorted(ACTIONS))}, or "get" and one word')
-            _check_action(f'{where}, "{action}"', rule, state_names, is_take(action))
+                                   f'{", ".join(sorted(ACTIONS))}, or "get" or "pull" and one word')
+            _check_action(f'{where}, "{action}"', rule, state_names,
+                          is_take(action), is_pull(action))
         mend = state.get('mend')
         if mend is not None:
             _check_keys(f'{where}, "mend"', mend, _MEND_KEYS)

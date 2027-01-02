@@ -857,7 +857,8 @@
             "flags": [],
             "exits": {
                 "east": 71,
-                "south": 82
+                "south": 82,
+                "down": 84
             },
             "monster": 31,
             "item": 0,
@@ -1079,7 +1080,8 @@
             "flags": [],
             "exits": {
                 "north": 72,
-                "west": 83
+                "west": 83,
+                "up": 70
             },
             "monster": 8,
             "item": 0,

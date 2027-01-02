@@ -1720,6 +1720,10 @@ New in TADA, no SPUR precedent.
   The bottom is dark. A skeleton holds the iron key (#174), and has it again an hour after someone takes
   it. Nothing uses the key yet. West is one way: up through a trap door in the bar's floor.
 
+- ✅ **The mine lift** (level 1 rooms 58, 70 and 84) — PULL LEVER (`commands/pull.py`, `scenery/pull.py`) in the
+  Control Room starts a lift between the Smoky Room and the Pit, which had no way down in SPUR. It stops by
+  itself after an hour, or when somebody pulls the lever again. Pixies can fly the shaft without it.
+
 ### Future
 - Something for the iron key to open.
 - More actions (OPEN, PUSH), and rules that need an item, race or Strength — for the

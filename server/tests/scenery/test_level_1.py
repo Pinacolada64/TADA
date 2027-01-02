@@ -116,7 +116,7 @@ class TestLevelOne(ChasmCase):
     async def test_leaving(self):
         """What happens on the way out never stops or hurts anyone."""
         for (level, room_no), objects in self.server.scenery.items():
-            if level != 1 or room_no in (38, 39):
+            if level != 1 or room_no in (38, 39, 70, 84):   # a rope or a lift
                 continue
             for obj in objects:
                 for st in obj.states.values():

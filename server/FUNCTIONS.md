@@ -611,6 +611,7 @@ the same thing.
 | `pose` | `:` `emote` `/me` | `commands/pose.py` | Emote an action to players in your room. |
 | `pray` |  | `commands/pray.py` | Beg the Spirit of the Dungeons for a boost. |
 | `prefs` | `preferences` `settings` | `commands/prefs.py` | Open the player preferences menu. |
+| `pull` |  | `commands/pull.py` | Pull a lever, or something else in the room. |
 | `quit` | `q` `exit` `bye` | `commands/quit.py` | Quit the game and disconnect. |
 | `quote` |  | `commands/quote.py` | View or change your personal quote. |
 | `read` |  | `commands/read.py` | Read a book from your inventory. |
@@ -779,6 +780,7 @@ The `examine` command, and describing items.
 |---|---|
 | `this_or_these(name, capitalize=False)` | Based on whether the string appears plural (ends in 's'), return: |
 | `room_monster(ctx)` | Return the room's monster dict, or None if there isn't one. |
+| `names_here(ctx)` | The name of everything LOOK and EXAMINE could find besides the scenery: what the player carries, and who and what is in the room. |
 
 ### `commands/help_menu.py`
 
@@ -1169,6 +1171,7 @@ Read and check the scenery JSON files.
 | `class SceneryObject` | One object in one room. |
 | `class SceneryError` | Something in a scenery file that can't be used. |
 | `is_take(action)` | True for "get key" and the like, where a player ends up with an item. A rope is somebody's, and has rules of its own (rope.py). |
+| `is_pull(action)` | True for "pull lever" and the like. |
 | `load_level(level, rooms, raw_rooms, problems=None, *, quiet=False)` | Build one level's scenery from its parsed JSON. |
 | `load_scenery(game_map, directory=None, problems=None)` | Read level_\<N>.json for every loaded level: {(level, room): [objects]}. |
 
@@ -1181,6 +1184,7 @@ What players see of an object, and what it does.
 | `describe(server, level, room_no, desc)` | *desc*, the room's own description, with each object's line in it. |
 | `describe_dark(server, level, room_no)` | What someone without a light notices about the objects here. |
 | `look_text(ctx, target)` | What LOOK or EXAMINE says about *target*, or None if it isn't scenery in this room. |
+| `named_look_text(ctx, target)` | look_text(), for LOOK and EXAMINE to try before they search for part of a name: "sand" is the sand here, and not the sand crab. None if something else here has *target* as its whole name. |
 | `find_action(ctx, action)` | (object, its rule) for something a player can do here right now, such as "tie rope" -- a key in the "do" block of the state an object is in. None if there's no such thing here. |
 | `await happened(ctx, rule)` | Tell the player and the room about an action that worked. |
 | `await before_move(ctx, direction, *, level, room_no)` | Apply the rules for leaving this way. False means the player stays. |
@@ -1203,6 +1207,14 @@ Lets players `get` something that's part of the scenery, like the key in a skele
 | Name | What it does |
 |---|---|
 | `await take(ctx, target)` | GET \<target>. False if the scenery has no such thing right now, so that GET can go on looking; True if this dealt with it. |
+
+### `scenery/pull.py`
+
+PULL for something that's part of the scenery, like the lever in the mine. What there is to pull is data: a "pull lever" in an object's "do" block (README.md).
+
+| Name | What it does |
+|---|---|
+| `await pull(ctx, thing)` | PULL \<thing>. True if it moved. |
 
 ### `scenery/rope.py`
 
