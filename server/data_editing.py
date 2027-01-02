@@ -127,12 +127,23 @@ async def menu_loop(ctx, build: Callable[[], Menu | None], *, top: bool = False)
             await ctx.send('Something went wrong there. The log has the details.')
 
 
+def guide_item(lines: list[str], text: str, help_text: str) -> MenuItem:
+    """The '?' line at the end of a menu, which shows *lines*. Typing 'h' on
+    its own opens it too (see get_user_choice()). {key} is the Enter key."""
+    async def show(ctx):
+        key = ctx.player.return_key
+        await ctx.send([line.replace('{key}', key) for line in lines])
+        await ctx.prompt(f'Press {key} to go back')
+    return MenuItem(text=text, shortcuts=['?'], action=show, help_text=help_text)
+
+
 async def pick(ctx, title: str, choices: list[tuple[str, object]]):
     """Let the player choose one of (label, value). Returns the value, or
     None if they pressed Enter."""
     menu = Menu(title=title)
     for label, _ in choices:
-        menu.add_item(MenuItem(text=label, action=pick))   # never run, only chosen
+        menu.add_item(MenuItem(text=label, action=pick,    # never run, only chosen
+                               help_text='Type this number to choose it.'))
     while True:
         await print_menu(ctx, menu)
         choice = await get_user_choice(ctx, menu, stack_depth=2)

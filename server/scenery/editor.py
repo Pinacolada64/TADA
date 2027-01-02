@@ -15,38 +15,13 @@ import copy
 import re
 from types import SimpleNamespace
 
-from data_editing import (Draft, edit_text, leave_editor, literal, menu_loop, pick,
+from data_editing import (Draft, edit_text, guide_item, leave_editor, literal, menu_loop, pick,
                           save_drafts, short)
 from menu_system import Menu, MenuItem
 from scenery import data, rules, state
+from scenery.editor_help import GUIDES, HELP, state_names
 from scenery.file_text import file_text
 from tada_utilities import input_yes_no
-
-# What 'h' and a number shows in the menus
-_HELP = {
-    'words':    'Other names a player can use with LOOK, with commas between them.',
-    'replaces': "A sentence in the room's own description that this object takes over. "
-                "Without one, the object's line is added at the end.",
-    'same_as':  'For one object seen from two rooms, like planks seen from the ground and '
-                'from the treetop. When one end breaks, so does the other.',
-    'room':     "The line shown in the room's description while the object is like this.",
-    'look':     'What LOOK and EXAMINE say. Without it, they show the room line.',
-    'dark':     'In a dark room, what a player without a light feels or hears.',
-    'on':       'What happens when a player leaves the room this way.',
-    'do':       'Something a player can do to the object, such as "get key".',
-    'mend':     'Changes the object by itself after a number of hours.',
-    'chance':   'How often this happens, from 1 to 100. 100 is always.',
-    'say':      'What the player sees.',
-    'others':   "What everyone else in the room sees. {name} is the player's name.",
-    'damage':   'Hit points lost, picked between the two numbers. It never takes the last one.',
-    'stop':     'Yes keeps the player where they are.',
-    'become':   'The state the object changes to.',
-    'unless':   'Skips this rule while another object in the room is in a certain state, '
-                'such as a rope that is tied.',
-    'fly_past': 'Yes means a Pixie who flies misses all this.',
-    'gives':    'The item the player ends up with.',
-    'elsewhere': 'What players see in the other rooms with this object in them.',
-}
 
 
 class SceneryEdit:
@@ -193,6 +168,11 @@ def _set(block: dict, key: str, value) -> None:
 # Menu lines that several menus use
 # ---------------------------------------------------------------------------
 
+def _guide_item(name: str, text: str = 'Help with this menu') -> MenuItem:
+    """The '?' line at the end of every menu."""
+    return guide_item(GUIDES[name], text, HELP['guide'])
+
+
 def _text_item(ctx, label: str, block: dict, key: str) -> MenuItem:
     async def change(ctx):
         text = await edit_text(ctx, label, block.get(key, ''))
@@ -203,14 +183,14 @@ def _text_item(ctx, label: str, block: dict, key: str) -> MenuItem:
                 await ctx.send('The only thing in braces can be {name}. Nothing was changed.')
                 return
         _set(block, key, text)
-    return MenuItem(text=label, action=change, help_text=_HELP[key],
+    return MenuItem(text=label, action=change, help_text=HELP[key],
                     dot_leader_handler=short(ctx, block.get(key) or '-'))
 
 
 def _yes_no_item(label: str, block: dict, key: str) -> MenuItem:
     async def change(ctx):
         _set(block, key, not block.get(key) or None)
-    return MenuItem(text=label, action=change, help_text=_HELP[key],
+    return MenuItem(text=label, action=change, help_text=HELP[key],
                     dot_leader_handler='Yes' if block.get(key) else 'No')
 
 
@@ -222,17 +202,23 @@ def _become_item(ctx, block: dict, states, *, can_clear: bool) -> MenuItem:
         chosen = await pick(ctx, 'Change to which state?', choices)
         if chosen is not None:
             _set(block, 'become', chosen)
-    return MenuItem(text='Changes to', action=change, help_text=_HELP['become'],
+    return MenuItem(text='Changes to', action=change, help_text=HELP['become'],
                     dot_leader_handler=short(ctx, block.get('become') or '(stays the same)'))
 
 
-async def _ask_name(ctx, what: str, taken, now: str = '') -> str | None:
-    """Ask for the name of an object or a state. None if there isn't one."""
-    lines = [f'The name of the {what}, in a word or two.']
+async def _ask_name(ctx, what: str, taken, now: str = '', lines=(), names=()) -> str | None:
+    """Ask for the name of an object or a state. None if there isn't one.
+    *lines* come before the question, and a number picks one of *names*."""
+    lines = [*lines, f'The name of the {what}, in a word or two.']
     if now:
         lines = [f'The {what} is called "{now}".', *lines]
     raw = await ctx.prompt('Name', preamble_lines=lines)
     name = ' '.join((raw or '').lower().split())
+    if names and name.isdigit():
+        if not 1 <= int(name) <= len(names):
+            await ctx.send(f'The numbers go from 1 to {len(names)}.')
+            return None
+        name = names[int(name) - 1]
     if not name or name == now:
         return None
     if '/' in name:
@@ -242,6 +228,17 @@ async def _ask_name(ctx, what: str, taken, now: str = '') -> str | None:
         await ctx.send(f'There is already a "{name}" here.')
         return None
     return name
+
+
+async def _ask_state_name(ctx, what: str, taken, now: str = '') -> str | None:
+    """Ask for a state's name, with a list of names to pick from."""
+    lines, names = state_names(taken)
+    intro = ['A state is one way the object can be. Players never see its name.']
+    if taken:
+        intro.append(f'States it has now: {", ".join(taken)}.')
+    intro += ['', 'Some names that go together. Type a number, or make up a name of your own:',
+              *lines, '']
+    return await _ask_name(ctx, what, taken, now, lines=intro, names=names)
 
 
 async def _ask_number(ctx, prompt: str, lines: list[str], low: int, high: int) -> int | None:
@@ -307,7 +304,7 @@ async def _edit_rule(ctx, edit: SceneryEdit, level: int, room_no: int, obj: dict
             return None
         menu = Menu(title=f'{obj["name"]}: {"going " if kind == "on" else ""}{name}')
         if 'gives' in rule or data.is_take(name):
-            menu.add_item(MenuItem(text='Gives item', action=gives, help_text=_HELP['gives'],
+            menu.add_item(MenuItem(text='Gives item', action=gives, help_text=HELP['gives'],
                                    dot_leader_handler=short(ctx, _item_name(ctx, rule.get('gives')))))
         menu.add_item(_text_item(ctx, 'Player sees', rule, 'say'))
         menu.add_item(_text_item(ctx, 'Others see', rule, 'others'))
@@ -316,16 +313,18 @@ async def _edit_rule(ctx, edit: SceneryEdit, level: int, room_no: int, obj: dict
         menu.add_item(_become_item(ctx, rule, states, can_clear=kind == 'on'))
         if kind == 'on':
             low, high = rule.get('damage', (0, 0))
-            menu.add_item(MenuItem(text='Chance', action=chance, help_text=_HELP['chance'],
+            menu.add_item(MenuItem(text='Chance', action=chance, help_text=HELP['chance'],
                                    dot_leader_handler=f'{rule.get("chance", 100)}'))
-            menu.add_item(MenuItem(text='Damage', action=damage, help_text=_HELP['damage'],
+            menu.add_item(MenuItem(text='Damage', action=damage, help_text=HELP['damage'],
                                    dot_leader_handler=f'{low} to {high}' if high else 'None'))
             menu.add_item(_yes_no_item('Stops player', rule, 'stop'))
             menu.add_item(_yes_no_item('Can fly past', rule, 'fly_past'))
             skips = ', '.join(f'{k} is {v}' for k, v in rule.get('unless', {}).items())
-            menu.add_item(MenuItem(text='Skipped while', action=unless, help_text=_HELP['unless'],
+            menu.add_item(MenuItem(text='Skipped while', action=unless, help_text=HELP['unless'],
                                    dot_leader_handler=short(ctx, skips or 'Never')))
-        menu.add_item(MenuItem(text='Remove this', shortcuts=['X'], action=remove))
+        menu.add_item(MenuItem(text='Remove this', shortcuts=['X'], action=remove,
+                               help_text=HELP['remove']))
+        menu.add_item(_guide_item(kind))
         return menu
 
     await menu_loop(ctx, build)
@@ -426,7 +425,7 @@ async def _edit_state(ctx, edit: SceneryEdit, level: int, room_no: int, obj: dic
 
     async def rename(ctx):
         nonlocal name
-        new = await _ask_name(ctx, 'state', edit.owner(level, obj)['states'], name)
+        new = await _ask_state_name(ctx, 'state', edit.owner(level, obj)['states'], name)
         if new:
             edit.rename_state(level, obj, name, new)
             name = new
@@ -469,29 +468,32 @@ async def _edit_state(ctx, edit: SceneryEdit, level: int, room_no: int, obj: dic
         menu.add_item(_text_item(ctx, 'In the dark', one_state, 'dark'))
         for way, rule in one_state.get('on', {}).items():
             menu.add_item(MenuItem(text=f'Going {way}', action=open_rule('on', way),
-                                   help_text=_HELP['on'],
+                                   help_text=HELP['on'],
                                    dot_leader_handler=short(ctx, _summary(rule), leave=28)))
         for action, rule in one_state.get('do', {}).items():
             menu.add_item(MenuItem(text=action.capitalize(), action=open_rule('do', action),
-                                   help_text=_HELP['do'],
+                                   help_text=HELP['do'],
                                    dot_leader_handler=short(ctx, _summary(rule), leave=28)))
         menu.add_item(MenuItem(text='Add a rule for going somewhere', shortcuts=['G'],
-                               action=add_direction, help_text=_HELP['on']))
+                               action=add_direction, help_text=HELP['on']))
         menu.add_item(MenuItem(text='Add something players can do', shortcuts=['D'],
-                               action=add_action, help_text=_HELP['do']))
+                               action=add_action, help_text=HELP['do']))
         if not follows:     # "mend" and the order belong to the object it follows
             mends = one_state.get('mend')
             menu.add_item(MenuItem(
-                text='Changes alone', action=mend, help_text=_HELP['mend'],
+                text='Changes alone', action=mend, help_text=HELP['mend'],
                 dot_leader_handler=short(ctx, f'to {mends["become"]} in {mends["hours"]} hours'
                                          if mends else 'Never')))
             if name != next(iter(obj['states'])):
                 menu.add_item(MenuItem(text='Make this how it starts', shortcuts=['F'],
-                                       action=make_first))
-        menu.add_item(MenuItem(text='Rename this state', shortcuts=['N'], action=rename))
+                                       action=make_first, help_text=HELP['first']))
+        menu.add_item(MenuItem(text='Rename this state', shortcuts=['N'], action=rename,
+                               help_text=HELP['rename']))
         menu.add_item(MenuItem(text='Put it like this in the game now', shortcuts=['P'],
-                               action=put_now))
-        menu.add_item(MenuItem(text='Remove this state', shortcuts=['X'], action=remove))
+                               action=put_now, help_text=HELP['put_now']))
+        menu.add_item(MenuItem(text='Remove this state', shortcuts=['X'], action=remove,
+                               help_text=HELP['remove']))
+        menu.add_item(_guide_item('state'))
         return menu
 
     await menu_loop(ctx, build)
@@ -514,6 +516,59 @@ def _summary(rule: dict) -> str:
 # ---------------------------------------------------------------------------
 # An object
 # ---------------------------------------------------------------------------
+
+def _explain(ctx, edit: SceneryEdit, level: int, obj: dict) -> list[str]:
+    """What an object does, in plain words."""
+    owner = edit.owner(level, obj)
+    lines = [f'|heading|The {obj["name"]}|reset|', '',
+             f'It starts out "{next(iter(owner["states"]))}".']
+    if owner is not obj:
+        lines.append(f'It is the same object as {obj["same_as"]} (room/name), seen from here. '
+                     'When one changes, so does the other.')
+    for name, one_state in obj['states'].items():
+        lines += ['', f'|heading|When it\'s "{name}":|reset|']
+        seen = one_state.get('room') or one_state.get('look')
+        lines.append(f'- Players see: {literal(seen)}' if seen else "- Players can't see it.")
+        for way, rule in one_state.get('on', {}).items():
+            lines.append(f'- If a player goes {way}, then {_in_words(ctx, rule)}.')
+        for action, rule in one_state.get('do', {}).items():
+            lines.append(f'- If a player types "{action}", then {_in_words(ctx, rule)}.')
+        # the other end of the object can have a rule that changes it too
+        ends = [other for _, other in edit.everywhere(level) if edit.owner(level, other) is owner]
+        mends = owner['states'].get(name, {}).get('mend')
+        if mends:
+            hours = f'{mends["hours"]} hour{"" if mends["hours"] == 1 else "s"}'
+            lines.append(f'- After {hours} it turns "{mends["become"]}" by itself.')
+        elif not any(rule.get('become', name) != name for end in ends
+                     for kind in ('on', 'do')
+                     for rule in end['states'].get(name, {}).get(kind, {}).values()):
+            lines.append('- Nothing changes it, so it stays like this.')
+    return lines
+
+
+def _in_words(ctx, rule: dict) -> str:
+    """The "then" half of a rule."""
+    parts = []
+    if rule.get('gives'):
+        parts.append(f'they get {_item_name(ctx, rule["gives"])}')
+    if rule.get('damage'):
+        parts.append(f'they lose {rule["damage"][0]} to {rule["damage"][1]} hit points')
+    if rule.get('stop'):
+        parts.append("they can't go that way")
+    if rule.get('become'):
+        parts.append(f'it turns "{rule["become"]}"')
+    if rule.get('elsewhere'):
+        parts.append('the other rooms with this object see something too')
+    if not parts:
+        parts.append('they only see some text' if rule.get('say') else 'nothing happens yet')
+    text = ', '.join(parts[:-1]) + (' and ' if len(parts) > 1 else '') + parts[-1]
+    if rule.get('chance', 100) != 100:
+        text += f' ({rule["chance"]} times in 100)'
+    if rule.get('unless'):
+        text += ', but not while ' + ' or '.join(
+            f'the {name} is "{state_}"' for name, state_ in rule['unless'].items())
+    return text
+
 
 async def _edit_object(ctx, edit: SceneryEdit, level: int, room_no: int, obj: dict) -> None:
     room = edit.room(level, room_no)
@@ -565,10 +620,14 @@ async def _edit_object(ctx, edit: SceneryEdit, level: int, room_no: int, obj: di
                 return
             name = await pick(ctx, 'Which state?', missing)
         else:
-            name = await _ask_name(ctx, 'new state', obj['states'])
+            name = await _ask_state_name(ctx, 'new state', obj['states'])
         if name:
             obj['states'][name] = {}
             await _edit_state(ctx, edit, level, room_no, obj, name)
+
+    async def explain(ctx):
+        await ctx.send(_explain(ctx, edit, level, obj))
+        await ctx.prompt(f'Press {ctx.player.return_key} to go back')
 
     async def remove(ctx):
         if await input_yes_no(ctx, f'Remove the {obj["name"]} from this room?', default=False):
@@ -578,12 +637,13 @@ async def _edit_object(ctx, edit: SceneryEdit, level: int, room_no: int, obj: di
         if not any(o is obj for o in edit.objects(level, room_no)):
             return None
         menu = Menu(title=f'{obj["name"]} (level {level}, room {room_no})')
-        menu.add_item(MenuItem(text='Name', action=rename, dot_leader_handler=short(ctx, obj['name'])))
-        menu.add_item(MenuItem(text='Other names', action=words, help_text=_HELP['words'],
+        menu.add_item(MenuItem(text='Name', action=rename, help_text=HELP['name'],
+                               dot_leader_handler=short(ctx, obj['name'])))
+        menu.add_item(MenuItem(text='Other names', action=words, help_text=HELP['words'],
                                dot_leader_handler=short(ctx, ', '.join(obj.get('words', [])) or '-')))
-        menu.add_item(MenuItem(text='Takes over', action=replaces, help_text=_HELP['replaces'],
+        menu.add_item(MenuItem(text='Takes over', action=replaces, help_text=HELP['replaces'],
                                dot_leader_handler=short(ctx, obj.get('replaces') or '-')))
-        menu.add_item(MenuItem(text='Same object as', action=same_as, help_text=_HELP['same_as'],
+        menu.add_item(MenuItem(text='Same object as', action=same_as, help_text=HELP['same_as'],
                                dot_leader_handler=short(ctx, obj.get('same_as') or '-')))
         start = next(iter(edit.owner(level, obj)['states']))
         for name, one_state in obj['states'].items():
@@ -591,11 +651,16 @@ async def _edit_object(ctx, edit: SceneryEdit, level: int, room_no: int, obj: di
                 await _edit_state(ctx, edit, level, room_no, obj, name)
             starts = ' (start)' if name == start else ''
             menu.add_item(MenuItem(
-                text=f'State: {name}{starts}', action=open_state,
+                text=f'State: {name}{starts}', action=open_state, help_text=HELP['state'],
                 dot_leader_handler=short(ctx, one_state.get('room') or one_state.get('look')
                                          or "(can't be seen)", leave=34)))
-        menu.add_item(MenuItem(text='Add a state', shortcuts=['A'], action=add_state))
-        menu.add_item(MenuItem(text='Remove this object', shortcuts=['X'], action=remove))
+        menu.add_item(MenuItem(text='Add a state', shortcuts=['A'], action=add_state,
+                               help_text=HELP['add_state']))
+        menu.add_item(MenuItem(text='Explain this object', shortcuts=['E'], action=explain,
+                               help_text=HELP['explain']))
+        menu.add_item(MenuItem(text='Remove this object', shortcuts=['X'], action=remove,
+                               help_text=HELP['remove']))
+        menu.add_item(_guide_item('object'))
         return menu
 
     await menu_loop(ctx, build)
@@ -612,7 +677,7 @@ async def _edit_room(ctx, edit: SceneryEdit, level: int, room_no: int) -> None:
         name = await _ask_name(ctx, 'object', [o['name'] for o in edit.objects(level, room_no)])
         if not name:
             return
-        start = await _ask_name(ctx, 'state it starts in, such as "shut"', [])
+        start = await _ask_state_name(ctx, 'state it starts in', [])
         if not start:
             await ctx.send('An object needs a state to start in. Nothing was added.')
             return
@@ -631,10 +696,13 @@ async def _edit_room(ctx, edit: SceneryEdit, level: int, room_no: int) -> None:
             async def open_object(ctx, obj=obj):
                 await _edit_object(ctx, edit, level, room_no, obj)
             menu.add_item(MenuItem(text=obj['name'], action=open_object,
+                                   help_text=HELP['open_object'],
                                    dot_leader_handler=short(ctx, ', '.join(obj['states']))))
-        menu.add_item(MenuItem(text='Add an object', shortcuts=['A'], action=add))
+        menu.add_item(MenuItem(text='Add an object', shortcuts=['A'], action=add,
+                               help_text=HELP['add_object']))
         menu.add_item(MenuItem(text='Show the room with these changes', shortcuts=['V'],
-                               action=preview))
+                               action=preview, help_text=HELP['preview']))
+        menu.add_item(_guide_item('room'))
         return menu
 
     await menu_loop(ctx, build)
@@ -709,12 +777,18 @@ async def main(ctx) -> None:
         changed = any(draft.changed for draft in drafts)
         count = sum(1 for level in edit.drafts for _ in edit.everywhere(level))
         menu = Menu(title=f'Scenery Editor{" (unsaved changes)" if changed else ""}')
-        menu.add_item(MenuItem(text='The room you are in', shortcuts=['R'], action=this_room))
-        menu.add_item(MenuItem(text='Another room', shortcuts=['O'], action=another_room))
+        menu.add_item(MenuItem(text='The room you are in', shortcuts=['R'], action=this_room,
+                               help_text=HELP['this_room']))
+        menu.add_item(MenuItem(text='Another room', shortcuts=['O'], action=another_room,
+                               help_text=HELP['other_room']))
         menu.add_item(MenuItem(text='All scenery', shortcuts=['A'], action=all_scenery,
+                               help_text=HELP['all'],
                                dot_leader_handler=count))
-        menu.add_item(MenuItem(text='Check for mistakes', shortcuts=['C'], action=check))
-        menu.add_item(MenuItem(text='Save', shortcuts=['S'], action=save))
+        menu.add_item(MenuItem(text='Check for mistakes', shortcuts=['C'], action=check,
+                               help_text=HELP['check']))
+        menu.add_item(MenuItem(text='Save', shortcuts=['S'], action=save,
+                               help_text=HELP['save']))
+        menu.add_item(_guide_item('main', 'New here? Start with this'))
         return menu
 
     while True:

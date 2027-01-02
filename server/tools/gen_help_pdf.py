@@ -8,7 +8,8 @@ Writes two documents:
   TADA_Staff_Manual.pdf      the Administrative commands (server control,
                              editplayer, editmonsters, ...), the staff-only
                              parts of shared commands (e.g. 'news #post'),
-                             and the line editor's admin-only commands
+                             the line editor's admin-only commands, and
+                             guides to the scenery and dialogue editors
 
 Which manual something lands in comes from its Help object, so a new
 command sorts itself: HelpCategory.ADMINISTRATIVE goes in the staff
@@ -49,6 +50,7 @@ Re-run this whenever help text changes; there's no cached/derived state to
 go stale otherwise.
 """
 import argparse
+import re
 import sys
 from dataclasses import replace
 from types import SimpleNamespace
@@ -194,9 +196,69 @@ def collect_editor_entries():
     return player, staff, intro
 
 
+SCENERY_GUIDE = "Scenery editor guide"
+DIALOGUE_GUIDE = "Dialogue editor guide"
+
+
+def collect_scenery_entries():
+    """The scenery editor's own help (scenery/editor_help.py): what '?' shows
+    in each menu, what each menu line does, and the state names to pick from.
+    These are sentences rather than columns, so build_pdf() sets them as
+    ordinary text, with what you type in bold ("rich")."""
+    from scenery.editor_help import GUIDES, HELP, MENU_LINES, STATE_NAMES
+
+    def entry(name, lines):
+        return _guide_entry(SCENERY_GUIDE, name, lines)
+
+    return [
+        entry("Start here", GUIDES["main"]),
+        entry("The room menu", GUIDES["room"]),
+        entry("The object menu", GUIDES["object"]),
+        entry("The state menu", GUIDES["state"]),
+        entry("Names for states", [
+            'When you add a state, the editor lists these names. Type a number, or make up a '
+            'name of your own. Players never see it.', "",
+            *(f"- {kind}: {', '.join(names)}" for kind, names in STATE_NAMES)]),
+        entry("The menu for going somewhere", GUIDES["on"]),
+        entry("The menu for something players can do", GUIDES["do"]),
+        entry("What every menu line does", _menu_lines(MENU_LINES, HELP)),
+    ]
+
+
+def collect_dialogue_entries():
+    """The same for the dialogue editor (dialogue_help.py)."""
+    from dialogue_help import GUIDES, HELP, MENU_LINES
+    return [
+        _guide_entry(DIALOGUE_GUIDE, "Start here", GUIDES["main"]),
+        _guide_entry(DIALOGUE_GUIDE, "A character's lines", GUIDES["lines"]),
+        _guide_entry(DIALOGUE_GUIDE, "What every menu line does", _menu_lines(MENU_LINES, HELP)),
+    ]
+
+
+def _guide_entry(category, name, lines):
+    return {"kind": "guide", "name": name, "aliases": [], "category": category,
+            "lines": [l.replace("{key}", "Enter") for l in lines],
+            "has_header": False, "rich": True}
+
+
+def _menu_lines(menus, help_texts):
+    """Each menu's name, then its lines and what 'h' says about them."""
+    found = []
+    for menu, lines in menus:
+        found += ["", f"|heading|{menu}|reset|"]
+        found += [f"- |command|{label}|reset|: {help_texts[key]}" for label, key in lines.items()]
+    return found[1:]
+
+
+def _rich(line):
+    """A line with |command| and |heading| markup as reportlab markup."""
+    line = re.sub(r"\|(?:command|heading)\|(.*?)\|reset\|", r"<b>\1</b>", escape(line))
+    return line.replace("%%", "%")
+
+
 CATEGORY_ORDER = [
     "General", "Movement", "Combat", "Communication", "Interaction",
-    "Administrative", "Authentication", "Miscellaneous", "Concept",
+    "Administrative", SCENERY_GUIDE, DIALOGUE_GUIDE, "Authentication", "Miscellaneous", "Concept",
     EDITOR_COMMANDS, EDITOR_TOPICS, STAFF_EXTRAS, EDITOR_ADMIN,
 ]
 
@@ -220,6 +282,8 @@ def build_pdf(entries, out_path: Path, *, subtitle, count_line, intro=None, cate
                                        textColor=colors.HexColor("#888888"), spaceAfter=6)
     body_mono_style = ParagraphStyle("BodyMono", parent=styles["Normal"], fontName="Courier",
                                       fontSize=8.7, leading=11.2, spaceAfter=0)
+    guide_style = ParagraphStyle("Guide", parent=styles["Normal"], fontSize=10, leading=13.5)
+    guide_heading_style = ParagraphStyle("GuideHeading", parent=guide_style, keepWithNext=1)
     toc_entry_style = ParagraphStyle("TocEntry", parent=styles["Normal"], fontSize=10, leading=14)
     toc_cat_style = ParagraphStyle("TocCat", parent=styles["Heading2"], fontSize=13,
                                     spaceBefore=10, spaceAfter=4)
@@ -228,7 +292,8 @@ def build_pdf(entries, out_path: Path, *, subtitle, count_line, intro=None, cate
     for e in entries:
         by_cat[e["category"]].append(e)
     for cat in by_cat:
-        if cat != EDITOR_COMMANDS and cat != EDITOR_ADMIN:   # keep '.h''s own order
+        # these are in an order of their own already
+        if cat not in (EDITOR_COMMANDS, EDITOR_ADMIN, SCENERY_GUIDE, DIALOGUE_GUIDE):
             by_cat[cat].sort(key=lambda e: e["name"])
     ordered_cats = [c for c in CATEGORY_ORDER if c in by_cat]
     ordered_cats += [c for c in by_cat if c not in ordered_cats]
@@ -268,7 +333,8 @@ def build_pdf(entries, out_path: Path, *, subtitle, count_line, intro=None, cate
                           "dot": "Editor command"}.get(e["kind"], "Entry")
             if e["kind"] == "dot" and cat == EDITOR_TOPICS:
                 kind_label = "Editor topic"
-            story.append(Paragraph(f"{kind_label} &mdash; {escape(cat)}", entry_meta_style))
+            if not e.get("rich"):       # a guide page needs no label
+                story.append(Paragraph(f"{kind_label} &mdash; {escape(cat)}", entry_meta_style))
 
             # format_help()'s first couple of lines are the name/category
             # header and a rule -- already rendered above, so skip through
@@ -292,6 +358,15 @@ def build_pdf(entries, out_path: Path, *, subtitle, count_line, intro=None, cate
                     text_lines = e["lines"]
             else:
                 text_lines = e["lines"]
+
+            if e.get("rich"):
+                for line in text_lines:
+                    # a heading stays on the same page as what follows it
+                    heading = line.startswith("|heading|")
+                    story.append(Paragraph(_rich(line), guide_heading_style if heading
+                                           else guide_style) if line else Spacer(1, 6))
+                story.append(Spacer(1, 14))
+                continue
 
             html = "<br/>".join(
                 escape(l).replace("  ", "&nbsp;&nbsp;") if l.strip() else "&nbsp;"
@@ -346,14 +421,18 @@ def main():
 
     n_admin = count(staff, "command", HelpCategory.ADMINISTRATIVE.value)
     n_extra = sum(1 for e in staff if e["category"] == STAFF_EXTRAS)
-    build_pdf(staff + editor_staff, args.staff_output,
+    build_pdf(staff + collect_scenery_entries() + collect_dialogue_entries() + editor_staff, args.staff_output,
               subtitle="Staff Manual",
               count_line=f"{n_admin} staff commands &nbsp;&bull;&nbsp; "
                          f"{n_extra} player commands with staff extras &nbsp;&bull;&nbsp; "
                          f"{len(editor_staff)} line editor commands",
               intro=["For Administrators, Dungeon Masters and Helpstaff. Each entry says "
                      "who can use it. Everything else is in the Player Manual."],
-              category_intros={STAFF_EXTRAS: [
+              category_intros={SCENERY_GUIDE: [
+                  "For editscenery. The same help is inside the editor: type ? or h in any "
+                  "menu, or h and a number for one line."],
+                  DIALOGUE_GUIDE: [
+                  "For editdialogue. This help is inside the editor too, with the same keys."], STAFF_EXTRAS: [
                   "Players can use these too. Only the parts that staff see are listed "
                   "here; the rest of each entry is in the Player Manual."]})
     print(f"Wrote {args.staff_output} ({n_admin} staff commands, {n_extra} with staff "

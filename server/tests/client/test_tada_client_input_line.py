@@ -44,7 +44,7 @@ class TestInputLine(unittest.IsolatedAsyncioTestCase):
         self.app.input, self.app.output = self.pipe, _Output()
         self.app.renderer.output = self.app.output
         self.task = asyncio.ensure_future(self.app.run_async())
-        await asyncio.sleep(0.1)
+        await self.redrawn(0)
 
     async def asyncTearDown(self):
         self.app.exit()
@@ -52,8 +52,20 @@ class TestInputLine(unittest.IsolatedAsyncioTestCase):
 
     async def press(self, *keys):
         for key in keys:
+            before = self.app.render_counter
             self.pipe.send_text(key)
-            await asyncio.sleep(0.1)
+            await self.redrawn(before)
+
+    async def redrawn(self, before: int):
+        """Wait until the screen has been drawn since render number *before*.
+        0.1 seconds is usually plenty, but not always on a busy machine: a
+        GitHub run once looked at the screen before the typing was on it."""
+        await asyncio.sleep(0.1)
+        for _ in range(1000):
+            if self.app.render_counter > before:
+                return
+            await asyncio.sleep(0.01)
+        self.fail('the screen was never redrawn')
 
     def rows(self):
         """The input line as it looks on screen, one string per row."""

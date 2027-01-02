@@ -11,7 +11,9 @@ from unittest.mock import patch
 
 from commands.editdialogue import EditDialogueCommand
 from data_editing import edit_text
+from dialogue_help import GUIDES, HELP
 from encounters import little_girl
+from menu_system import format_menu_lines
 from shoppe import inn_regulars
 from tests.admin.editor_ctx import EditorCtx
 
@@ -47,6 +49,27 @@ class TestEditDialogue(unittest.IsolatedAsyncioTestCase):
         new = [line for line in self.inn.read_text().splitlines()
                if line not in before.splitlines()]
         self.assertEqual(len(new), 2)
+
+    async def test_the_guides_example_works_as_written(self):
+        guide = '\n'.join(GUIDES['main'])
+        typed = ['1', 'a', 'The bard plays a tune about a brave frog.', '', 's', '']
+        for words in filter(None, typed):
+            self.assertIn(f'|command|{words}|reset|', guide)
+        await self.play(*typed)
+        self.assertIn(typed[2], inn_regulars.load_chatter())
+
+    async def test_every_menu_line_has_help(self):
+        def look_at(ctx, menu):
+            for item in menu.selectable:
+                self.assertTrue(item.help_text, f'{menu.rendered_title}: {item.text}')
+            return format_menu_lines(ctx, menu)
+
+        with patch('menu_system.format_menu_lines', look_at):
+            # "h" on its own opens the same page as "?"
+            ctx = await self.play('h', '', '1', 'h', '', 'h1', '', '')
+        self.assertIn('Try it: a new line for the bard', ctx.text)
+        self.assertIn('Writing a good line', ctx.text)
+        self.assertIn(HELP['line'], ctx.text)
 
     async def test_fix_part_of_a_line(self):
         await self.play('2', '5', '/OWN/own/', '', 's', '')

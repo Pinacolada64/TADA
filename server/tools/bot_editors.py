@@ -44,6 +44,14 @@ async def type_in(bot: Bot, *answers: str) -> str:
     return joined(seen)
 
 
+async def read_on(bot: Bot, *answers: str) -> str:
+    """type_in(), then Enter through every page until a menu or a question."""
+    seen = await type_in(bot, *answers)
+    while any(words in bot.last_prompt.lower() for words in ('-- more', '-- end', 'to go back')):
+        seen += ' ' + await type_in(bot, '')
+    return seen
+
+
 async def scenario(port: int) -> None:
     admin, player = Bot('botplain', 'P'), Bot('botansi', 'A')
     await log_in(port, admin, player)
@@ -52,6 +60,16 @@ async def scenario(port: int) -> None:
     for command in ('editscenery', 'editdialogue'):
         seen = await say_to_game(player, command)
         check(f'{command} is for Admins', "don't have permission" in seen, seen)
+
+    log('\n== the guide, an object in plain words, and the list of state names')
+    seen = await read_on(admin, 'editscenery', '?')
+    check('the guide shows its example', 'Try it: a branch that breaks' in seen, seen)
+    seen = await read_on(admin, 'r', '1', 'e')
+    check('planks are explained', 'it turns "cracked" (10 times in 100)' in seen, seen)
+    seen = await read_on(admin, 'a')
+    check('state names are listed', 'burned out' in seen, seen)
+    await type_in(admin, '', '', '', '')
+    check('back in the game', admin.at_main())
 
     log('\n== add a hook to the oak')
     seen = await type_in(admin, 'editscenery', 'r', 'a', 'hook', 'rusty',
@@ -66,6 +84,9 @@ async def scenario(port: int) -> None:
     check('and can LOOK at it', 'It is 100% rust.' in seen, seen)
 
     log('\n== a new line for the bard')
+    seen = await read_on(admin, 'ed', 'h')
+    check('h opens the guide', 'Try it: a new line for the bard' in seen, seen)
+    await type_in(admin, '')
     seen = await type_in(admin, 'ed', '1', 'a', 'The bard bows.', '', 's')
     check('it is saved', 'Saved inn_chatter.json' in seen, seen)
     check('the file has it', 'The bard bows.' in DIALOGUE.read_text(encoding='utf-8'))
