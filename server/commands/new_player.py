@@ -452,9 +452,10 @@ async def _handle_abandon_or_pause(ctx, step_num: int, prefill_password: Optiona
 
 async def _prologue(ctx) -> bool:
     # Message #9 -- SPUR's own scene-setting intro (SPUR-data/SPUR Messages.txt),
-    # recovered verbatim into messages.json. Background lore, not TADA-specific
-    # setup instructions, so it goes first -- before Verus even starts talking
-    # about character creation.
+    # recovered into messages.json (verbatim, except that the line about maps
+    # now says how this port's maps and MAP command work). Background lore,
+    # not TADA-specific setup instructions, so it goes first -- before Verus
+    # even starts talking about character creation.
     from messages import send_message
     await send_message(ctx, 9)
 
