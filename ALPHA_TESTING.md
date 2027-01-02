@@ -21,9 +21,10 @@ worked, but it wasn't any fun".
 - **If it won't connect,** the server may be down for an update. Try again
   later, or tell us.
 - **Keep a transcript.** Start the client with `--log` and it saves
-  everything you see to a file. That's the best thing you can send us. It
-  saves what you type too, including the password you choose while making a
-  character, so take that out first. If you open two clients on one computer,
+  everything you see to a file. That's the best thing you can send us. The
+  client on the Releases page (`client-v1.1`) also saves the password you
+  choose while making a character, so take that out first. Newer ones leave
+  passwords out, unless you type one before you're asked. If you open two clients on one computer,
   wait a few seconds between them, or they share one file.
 - **Your character may not last.** This is an alpha. Characters may be
   changed or lost, so don't get too attached, and don't use a password you
@@ -138,6 +139,9 @@ west twice, north. There are monsters on the way.
 | E6 | Meet a stranger on the road: a little girl, or a lady with a riddle. They're rare, so this takes some walking | your choice matters, and the story makes sense |
 | E7 | Find Gollum's Cave on level 4, and `ask riddle` | he plays fair |
 | E8 | Drop something, log off, and look for it later | tell us whether it's still there, and how much later it was |
+| E9 | On level 1, `look` at the things the room descriptions mention, such as `look sign` or `look well` | most of them have something to say. Tell us which ones don't, and where. The Labyrinth is left bare on purpose |
+| E10 | On level 1, `get` anything in a room's description that looks loose | some things can be taken. Not all of them are good for you |
+| E11 | Explore for a while, then type `map #visited` | a map of the rooms you've been in. Does the story at the start make it clear how to find your way? |
 
 ### The dark chasm
 
@@ -159,12 +163,15 @@ hanging there, it falls down a day after it was tied.
 
 Also on level 1. The Control Room is east of the Tunnel, in the guild of the
 Claw's territory. The Smoky Room is west of the Top Ledge.
+From the bar's street door: south, west, south, west twice to the Smoky Room,
+then south, west, north twice, east to the Control Room. There are monsters on
+the way.
 
 | Test | Try this | You should see |
 |---|---|---|
 | M1 | In the Smoky Room, `look` at what's there, and try to go `down` | you can't yet, and there's a hint about why |
 | M2 | In the Control Room, `look panel`, and `pull` what you were told not to | something starts up somewhere else. Tell us if it was clear what, and where to go |
-| M3 | Ride it, both ways. It stops by itself after an hour | nobody gets stuck. With a friend in the other room, they see it start |
+| M3 | Ride it, both ways. It stops by itself after an hour | nobody gets stuck. With a friend waiting in the Smoky Room or the Pit, they see it start |
 
 ## Allies and horses
 
