@@ -240,8 +240,10 @@ async def show_weapon(ctx, weapon: 'Weapon') -> None:
         lines.append("  * Projectile weapon — requires ammunition")
     if weapon.is_storm_weapon:
         lines.append("  *** STORM WEAPON — handle with care! ***")
-    if weapon.flags:
-        lines.append(f"  Flags    : {', '.join(weapon.flags)}")
+    # 'price_paid' is only a note for the armory (shoppe/haggle.py)
+    flags = [flag for flag in weapon.flags or [] if flag != 'price_paid']
+    if flags:
+        lines.append(f"  Flags    : {', '.join(flags)}")
 
     await ctx.send(*lines)
 

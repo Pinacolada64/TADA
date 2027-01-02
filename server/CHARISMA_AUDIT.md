@@ -99,7 +99,7 @@ players can't even see on their own character sheet.
 Some natural, low-risk homes for it, roughly in order of how well they fit
 the existing systems:
 
-- **Shop prices** — `shoppe/armory.py:210`'s sell formula already factors
+- **Shop prices** — *(built for the armory: see `shoppe/haggle.py`.)* `shoppe/armory.py:210`'s sell formula already factors
   INT (`pi`); a CHR-scaled haggling discount/markup (buy *or* sell,
   `price *= 1 - (chr - 10) * 0.01`-style) would extend the same pattern
   across armory, wizard shop, and general store without touching combat

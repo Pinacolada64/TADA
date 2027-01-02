@@ -1742,6 +1742,17 @@ Joining and leaving a guild.
 |---|---|
 | `await main(ctx)` | Clan/Guild registration. (SPUR.SHOP.S clan section) |
 
+### `shoppe/haggle.py`
+
+Haggling over a shop's price.
+
+| Name | What it does |
+|---|---|
+| `lowest_price(list_price, charisma)` | The least he'll ever accept, which the player isn't told. |
+| `accept_chance(offer, asking, charisma)` | Percent chance that he takes *offer* when he's asking *asking*. (haggle() has already ruled out offers below lowest_price().) |
+| `patience(charisma)` | How many offers he refuses before he's had enough. |
+| `await haggle(ctx, list_price, item_name)` | Ask the player to pay *list_price* or offer something else. Returns the price agreed on, which they can afford, or None for no sale. Taking the silver is left to the caller. |
+
 ### `shoppe/healer.py`
 
 The Healer's Den.
@@ -1895,6 +1906,7 @@ How a player's Charisma changes the way people in the bar treat them.
 
 | Name | What it does |
 |---|---|
+| `get_charisma(player)` | The player's Charisma, or 0 if they have none (older characters). |
 | `charisma_tier(player)` | Return 'low', 'mid', or 'high' based on the player's Charisma. |
 | `charisma_check(player, dc)` | d20 + Charisma modifier vs dc -- for one-off NPC favor rolls. |
 
@@ -2316,6 +2328,7 @@ Shared parts of the in-game editors for JSON files.
 | `literal(text)` | *text* as it is in the file. ctx.send() would turn %n into a name. |
 | `short(ctx, text, leave=24)` | *text*, cut to fit on a menu line that needs *leave* columns for other things. |
 | `await menu_loop(ctx, build, *, top=False)` | Show build()'s menu until the player presses Enter on an empty line. |
+| `guide_item(lines, text, help_text)` | The '?' line at the end of a menu, which shows *lines*. Typing 'h' on its own opens it too (see get_user_choice()). {key} is the Enter key. |
 | `await pick(ctx, title, choices)` | Let the player choose one of (label, value). Returns the value, or None if they pressed Enter. |
 | `await edit_text(ctx, label, now='', *, can_clear=True)` | Ask for new text and return it, or *now* if nothing was changed. |
 | `await leave_editor(ctx, drafts, save)` | Call when a player quits an editor. Offers to *save* any changes, and returns False if they should go back to the editor instead. |
@@ -2433,6 +2446,16 @@ You may see these names in old notes.
 | `new_server.py` | `simple_server.py` |
 | `character_editor.py` | `commands/editplayer.py` |
 | `convert_quotes.py`, `show_sfx.py` | They moved to `tools/`. |
+
+## New modules
+
+### `scenery/editor_help.py`
+
+Everything the scenery editor says to explain itself: a guide for each menu ('?' or 'h'), a line about each menu choice ('h' and its number), and names to pick from for a new state.
+
+| Name | What it does |
+|---|---|
+| `state_names(taken)` | The names nobody has used yet: as lines to show, and as a list that the numbers in those lines count through. |
 
 ## Older history
 

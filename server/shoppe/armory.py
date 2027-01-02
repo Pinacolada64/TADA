@@ -5,6 +5,7 @@ import os
 
 from network_context import GameContext
 from presence import try_global_command, prompt_with_commands, prompt_with_talk
+from shoppe.haggle import haggle
 
 log = logging.getLogger(__name__)
 
@@ -116,7 +117,11 @@ async def _buy(ctx: GameContext, player, inv, all_weapons) -> None:
             await ctx.send("I see that you already possess this weapon.  You may NOT buy another.")
             continue
 
-        silver = player.get_silver(PlayerMoneyTypes.IN_HAND)
+        # Checked before haggling, which he'll only do once a day
+        if inv is None or inv.is_full():
+            await ctx.send(PACK_FULL_MESSAGE)
+            continue
+
         price  = matched['price']
         await ctx.send(f"You choose the {matched['name']} for {price} silver,")
 
@@ -131,12 +136,8 @@ async def _buy(ctx: GameContext, player, inv, all_weapons) -> None:
                 '',
             ])
 
-        raw = await prompt_with_talk(ctx, 'Buy it?')
-        if raw is None or raw.strip().upper() != 'Y':
-            continue
-
-        if silver < price:
-            await ctx.send("Sorry to say, but you do not have enough silver at hand.")
+        paid = await haggle(ctx, price, matched['name'])
+        if paid is None:
             continue
 
         weapon = Weapon(
@@ -150,11 +151,15 @@ async def _buy(ctx: GameContext, player, inv, all_weapons) -> None:
             price        = price,
             weapon_class = matched.get('weapon_class'),
         )
-        if inv is None or not inv.add(weapon):
+        if paid < price:
+            # So _sell() won't pay more for it than it cost. Flags are
+            # saved with the item, and go with it when it's given away.
+            weapon.flags = {'price_paid': paid}
+        if not inv.add(weapon):
             await ctx.send(PACK_FULL_MESSAGE)
             continue
 
-        player.subtract_silver(PlayerMoneyTypes.IN_HAND, price)
+        player.subtract_silver(PlayerMoneyTypes.IN_HAND, paid)
         player.unsaved_changes = True
         remaining = player.get_silver(PlayerMoneyTypes.IN_HAND)
         await ctx.send(f"DONE!  You now have {remaining} silver in hand.")
@@ -243,6 +248,12 @@ async def _sell(ctx: GameContext, player, inv, all_weapons) -> None:
             offer = a * pi
             if offer >= v:
                 offer = a * 14
+
+        # New in TADA: buying below the listed price (haggle.py) and selling
+        # at a high Intelligence would otherwise make silver from nothing.
+        flags = getattr(entry.item, 'flags', None)
+        if isinstance(flags, dict) and 'price_paid' in flags:
+            offer = min(offer, flags['price_paid'])
 
         await ctx.send(f"I will give you {offer} silver for the {entry.item.name}.")
         raw = await prompt_with_talk(ctx, 'Accept?', preamble_lines=["Doest thou accept MY offer?"])
@@ -458,14 +469,14 @@ async def protection(ctx: GameContext, *, item_ids: set[int] | None = None) -> N
         chosen = prot_items[idx]
         price  = chosen['price'] * 100
 
-        silver = player.get_silver(PlayerMoneyTypes.IN_HAND)
-        if silver < price:
-            await ctx.send('You do not have enough silver.')
+        # Checked before haggling, which he'll only do once a day
+        if inv is None or inv.is_full():
+            await ctx.send(PACK_FULL_MESSAGE)
             continue
 
         await ctx.send(f"You choose {chosen['name']} for {price} silver?")
-        raw = await prompt_with_talk(ctx, 'Confirm (Y/N)')
-        if raw is None or raw.strip().upper() != 'Y':
+        price = await haggle(ctx, price, chosen['name'])
+        if price is None:
             continue
 
         # item.type ('armor'/'shield') and a fresh condition=100 are what
@@ -482,7 +493,7 @@ async def protection(ctx: GameContext, *, item_ids: set[int] | None = None) -> N
             type      = ItemType(chosen['type']),
             condition = 100,
         )
-        if inv is None or not inv.add(item):
+        if not inv.add(item):
             await ctx.send(PACK_FULL_MESSAGE)
             continue
 

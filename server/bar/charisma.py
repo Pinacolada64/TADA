@@ -20,7 +20,8 @@ _LOW_MAX  = 8
 _HIGH_MIN = 16
 
 
-def _get_charisma(player) -> int:
+def get_charisma(player) -> int:
+    """The player's Charisma, or 0 if they have none (older characters)."""
     # Mirrors bar/vinny.py's _gender_terms() / bar/skip.py's
     # _gender_address() -- both swallow a broad Exception here because
     # test fixtures commonly pass a MagicMock() player without real
@@ -34,7 +35,7 @@ def _get_charisma(player) -> int:
 
 def charisma_tier(player) -> str:
     """Return 'low', 'mid', or 'high' based on the player's Charisma."""
-    chr_ = _get_charisma(player)
+    chr_ = get_charisma(player)
     if chr_ <= _LOW_MAX:
         return 'low'
     if chr_ >= _HIGH_MIN:
@@ -48,5 +49,5 @@ def charisma_check(player, dc: int) -> bool:
     Modifier is (CHR - 10) // 2, the standard ability-score-to-modifier
     curve, so an average Charisma (10-11) roughly breaks even.
     """
-    modifier = (_get_charisma(player) - 10) // 2
+    modifier = (get_charisma(player) - 10) // 2
     return random.randint(1, 20) + modifier >= dc

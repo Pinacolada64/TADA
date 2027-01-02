@@ -99,6 +99,7 @@ Go `down` from the first room. New characters have 1,000 silver in hand,
 | Test | Try this | You should see |
 |---|---|---|
 | S1 | Buy a weapon and some protection in the Armory, then `ready` and `wear` them | `stat` shows them, and the prices seemed fair for a beginner |
+| S13 | In the Armory, answer "Buy it?" with a price a little below the one asked, and try again with a character who has more or less Charisma | the shopkeeper takes it, or answers with a price of his own. More Charisma gets better deals. He'll haggle over each item once a day |
 | S2 | Buy food and drink in the General Store | the right price comes off your silver |
 | S3 | Buy ammunition from Olly for a bow, and shoot until you run out | the count goes down, and you're told when it's empty |
 | S4 | Deposit, withdraw and transfer at the Bank | the sums add up, and you can't take out more than you have |
